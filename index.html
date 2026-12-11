@@ -1,0 +1,782 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#24110f">
+<title>Desafio Chaves Burguer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Righteous&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --ink:#24110f;
+  --wine:#70252b;
+  --red:#a83235;
+  --cream:#fff4df;
+  --paper:#fffbf3;
+  --gold:#ffc84a;
+  --muted:#8c7770;
+  --green:#26734d;
+  --shadow:0 18px 50px #1c090a2b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;
+  background:radial-gradient(circle at 10% 0%,#ffe5ad 0,transparent 34%),
+  linear-gradient(145deg,#f7d9a8,#f3b875);
+  color:var(--ink);font-family:"DM Sans",sans-serif;
+  padding:20px;display:grid;place-items:center
+}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+.app{
+  width:min(100%,950px);background:var(--paper);
+  border:4px solid var(--ink);border-radius:28px;
+  box-shadow:0 10px 0 var(--ink),var(--shadow);
+  overflow:hidden;position:relative
+}
+.topbar{
+  background:var(--ink);color:var(--cream);padding:16px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.brand{font-family:Righteous,cursive;font-size:25px}
+.brand span{color:var(--gold)}
+.pill{
+  font-size:10px;font-weight:900;letter-spacing:1.5px;
+  border:1px solid #ffffff55;padding:7px 10px;
+  border-radius:99px;color:var(--gold)
+}
+main{padding:clamp(18px,4vw,38px)}
+.hero{text-align:center;margin-bottom:24px}
+.eyebrow{color:var(--red);font-weight:900;font-size:11px;letter-spacing:3px;text-transform:uppercase}
+h1{font-family:Righteous,cursive;font-size:clamp(32px,7vw,55px);line-height:1;margin:10px 0}
+.subtitle{color:var(--muted);font-weight:600;line-height:1.55;margin:10px auto;max-width:550px}
+.screen{display:none}
+.screen.active{display:block;animation:appear .35s ease}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.panel{
+  background:#fff8eb;border:2px solid #ead9bf;border-radius:22px;
+  padding:clamp(18px,4vw,28px);max-width:570px;margin:0 auto
+}
+.field{display:grid;gap:7px;margin:14px 0}
+.field label{font-size:12px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
+.field input{
+  width:100%;padding:14px 15px;border:2px solid #e4d0b2;
+  border-radius:13px;background:white;outline:none;
+  font-weight:700;color:var(--ink)
+}
+.field input:focus{border-color:var(--red);box-shadow:0 0 0 4px #a8323515}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  border-radius:14px;padding:14px 20px;font-weight:900;
+  transition:.18s transform,.18s filter
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.btn:active{transform:translateY(1px)}
+.primary{background:var(--red);color:white;box-shadow:0 5px 0 #672025}
+.dark{background:var(--ink);color:white;box-shadow:0 5px 0 #080303}
+.gold{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #c18a1b}
+.soft{background:#f0e3ce;color:var(--ink)}
+.full{width:100%;margin-top:12px}
+.prize-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px auto 0;max-width:570px}
+.prize{
+  padding:15px 10px;border-radius:16px;background:#fff8eb;
+  border:2px solid #ead9bf;text-align:center
+}
+.prize strong{display:block;font-family:Righteous;font-size:27px;color:var(--red)}
+.prize small{font-size:11px;font-weight:800;color:var(--muted)}
+.game-info{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;margin-bottom:17px
+}
+.player-tag{
+  background:#f5e8d4;border-radius:13px;padding:10px 13px;
+  font-size:12px;font-weight:900
+}
+.player-tag b{color:var(--red)}
+.status{
+  text-align:center;background:var(--ink);color:white;
+  border-radius:14px;padding:13px;font-weight:900;margin-bottom:17px
+}
+.board{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:10px;width:min(100%,420px);margin:0 auto
+}
+.cell{
+  aspect-ratio:1;background:#f6e5c9;border:3px solid #e7d1ae;
+  border-radius:18px;font-size:clamp(42px,11vw,70px);
+  display:grid;place-items:center;transition:.15s;
+  box-shadow:0 4px 0 #d7bd96
+}
+.cell:hover:not(:disabled){background:#ffedcf;transform:translateY(-2px)}
+.cell:disabled{cursor:default}
+.cell.winner{background:#d9f1d9;border-color:#62a86d;animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.08)}}
+.game-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+.result-icon{font-size:65px;text-align:center;margin-bottom:8px}
+.result-title{text-align:center;font-family:Righteous;font-size:36px;margin:5px 0}
+.result-text{text-align:center;color:var(--muted);font-weight:700;line-height:1.5}
+.coupon{
+  background:var(--ink);color:white;border:2px dashed var(--gold);
+  border-radius:18px;padding:20px;text-align:center;margin:20px 0
+}
+.coupon small{color:var(--gold);font-weight:900;letter-spacing:2px}
+.coupon strong{display:block;font-family:Righteous;font-size:clamp(25px,7vw,39px);margin:8px 0;letter-spacing:2px}
+.coupon p{font-size:12px;color:#e9d8c6;margin:5px}
+.receipt{
+  background:white;border:1px solid #e8dccb;border-radius:14px;
+  padding:15px;margin:15px 0;font-size:12px;line-height:1.8
+}
+.receipt strong{color:var(--red)}
+.admin-link{
+  display:block;margin:25px auto 0;background:none;color:#9b887d;
+  font-size:11px;text-decoration:underline
+}
+.admin-panel{max-width:620px}
+.admin-panel h2{font-family:Righteous}
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0}
+.stat{background:#f3e6d2;padding:13px;border-radius:13px;text-align:center}
+.stat strong{font-size:24px;display:block;color:var(--red)}
+.stat small{font-size:10px;font-weight:900;color:var(--muted)}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+.footer{text-align:center;color:#9b887d;font-size:10px;padding:0 15px 18px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--ink);color:white;padding:12px 18px;
+  border-radius:12px;font-size:13px;font-weight:800;
+  opacity:0;transition:.3s;pointer-events:none;z-index:30
+}
+.toast.show{opacity:1}
+@media(max-width:500px){
+  body{padding:8px}
+  .app{border-radius:20px}
+  .topbar{padding:13px 15px}
+  .brand{font-size:20px}
+  .prize-row{gap:8px}
+  .cell{border-radius:13px;gap:6px}
+  .admin-stats{grid-template-columns:1fr 1fr}
+}
+@media print{
+  body{background:white;padding:0}
+  .app{box-shadow:none;border:0}
+  .topbar,.footer,.game-actions,.admin-link,.no-print{display:none!important}
+  main{padding:10px}
+}
+</style>
+</head>
+
+<body>
+<canvas id="confetti"></canvas>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">🍔 CHAVES <span>BURGUER</span></div>
+    <div class="pill">DESAFIO PREMIADO</div>
+  </header>
+
+  <main>
+    <!-- TELA DE CADASTRO -->
+    <section id="welcome" class="screen active">
+      <div class="hero">
+        <div class="eyebrow">O desafio começou!</div>
+        <h1>VOCÊ CONSEGUE<br>VENCER A BATATA?</h1>
+        <p class="subtitle">Encare nosso jogo da velha e concorra a descontos especiais para matar sua fome!</p>
+      </div>
+
+      <div class="panel">
+        <div class="field">
+          <label for="playerName">Seu nome</label>
+          <input id="playerName" type="text" maxlength="45" placeholder="Como podemos te chamar?">
+        </div>
+        <div class="field">
+          <label for="playerInstagram">Seu Instagram</label>
+          <input id="playerInstagram" type="text" maxlength="40" placeholder="@seuinstagram">
+        </div>
+        <button class="btn primary full" onclick="startGame()">🔥 COMEÇAR DESAFIO</button>
+        <p class="note">Ao participar, você concorda em informar seus dados para identificação da promoção.</p>
+      </div>
+
+      <div class="prize-row">
+        <div class="prize"><strong>30% OFF</strong><small>SE VOCÊ VENCER</small></div>
+        <div class="prize"><strong>10% OFF</strong><small>SE DER EMPATE</small></div>
+      </div>
+    </section>
+
+    <!-- TELA DO JOGO -->
+    <section id="game" class="screen">
+      <div class="hero">
+        <div class="eyebrow">Valendo desconto!</div>
+        <h1>É SUA VEZ!</h1>
+        <p class="subtitle">Você é o hambúrguer. A máquina é a batata frita. Faça três símbolos em linha!</p>
+      </div>
+
+      <div class="game-info">
+        <div class="player-tag">🍔 VOCÊ: <b>HAMBÚRGUER</b></div>
+        <div class="player-tag">🍟 MÁQUINA: <b>BATATA</b></div>
+      </div>
+
+      <div id="status" class="status">Sua vez! Escolha uma casa.</div>
+      <div id="board" class="board"></div>
+
+      <div class="game-actions">
+        <button class="btn soft" onclick="resetGame()">↻ Reiniciar partida</button>
+        <button class="btn dark" onclick="goHome()">Sair</button>
+      </div>
+    </section>
+
+    <!-- TELA DO RESULTADO -->
+    <section id="result" class="screen">
+      <div class="hero">
+        <div class="eyebrow">Resultado do desafio</div>
+        <div id="resultIcon" class="result-icon">🏆</div>
+        <h2 id="resultTitle" class="result-title">VOCÊ VENCEU!</h2>
+        <p id="resultText" class="result-text"></p>
+      </div>
+
+      <div id="couponArea" class="panel">
+        <div class="coupon">
+          <small>SEU CUPOM DE DESCONTO</small>
+          <strong id="couponCode">CHAVES-000000</strong>
+          <p id="couponDiscount">30% de desconto</p>
+        </div>
+        <div class="receipt">
+          <div><strong>CHAVES BURGUER</strong></div>
+          <div>Participante: <span id="receiptName"></span></div>
+          <div>Instagram: <span id="receiptInstagram"></span></div>
+          <div>Data: <span id="receiptDate"></span></div>
+          <div>Prêmio: <span id="receiptPrize"></span></div>
+          <div>Código: <strong id="receiptCode"></strong></div>
+          <hr>
+          <div>Apresente este comprovante no estabelecimento.</div>
+        </div>
+        <p class="note">Consulte as condições de utilização com a equipe da Chaves Burguer.</p>
+      </div>
+
+      <div class="game-actions no-print">
+        <button class="btn primary" onclick="shareWhatsApp()">📲 Enviar WhatsApp</button>
+        <button class="btn gold" onclick="window.print()">🖨️ Salvar comprovante</button>
+        <button class="btn dark" onclick="goHome()">Jogar novamente</button>
+      </div>
+    </section>
+
+    <!-- PAINEL ADMINISTRATIVO -->
+    <section id="admin" class="screen">
+      <div class="hero">
+        <div class="eyebrow">Configurações</div>
+        <h1>PAINEL ADMIN</h1>
+        <p class="subtitle">Gerencie as informações da promoção neste navegador.</p>
+      </div>
+
+      <div class="panel admin-panel">
+        <div class="admin-stats">
+          <div class="stat"><strong id="statGames">0</strong><small>PARTIDAS</small></div>
+          <div class="stat"><strong id="statWins">0</strong><small>VITÓRIAS</small></div>
+          <div class="stat"><strong id="statDraws">0</strong><small>EMPATES</small></div>
+        </div>
+
+        <div class="field">
+          <label for="adminWhats">WhatsApp da loja (com DDD)</label>
+          <input id="adminWhats" placeholder="5511999999999">
+        </div>
+        <div class="field">
+          <label for="adminCombo">Nome do combo no prêmio de empate</label>
+          <input id="adminCombo" maxlength="70" placeholder="Combo Chaves">
+        </div>
+        <div class="field">
+          <label for="adminPassword">Nova senha do painel</label>
+          <input id="adminPassword" type="password" placeholder="Nova senha">
+        </div>
+
+        <button class="btn primary full" onclick="saveAdmin()">💾 SALVAR CONFIGURAÇÕES</button>
+        <button class="btn soft full" onclick="exportResults()">⬇️ EXPORTAR RESULTADOS CSV</button>
+        <button class="btn dark full" onclick="clearStats()">Limpar estatísticas deste navegador</button>
+        <button class="btn soft full" onclick="goHome()">Voltar ao jogo</button>
+
+        <p class="note">
+          Atenção: esta versão salva dados no navegador (localStorage). O painel e a senha
+          não são protegidos por servidor. Para uma promoção oficial, valide os cupons
+          em um backend e proteja a área administrativa com autenticação no servidor.
+        </p>
+      </div>
+    </section>
+
+    <button id="adminLink" class="admin-link" onclick="openAdmin()">Área administrativa</button>
+  </main>
+
+  <footer class="footer">CHAVES BURGUER • UMA JOGADA PODE VALER UM DESCONTÃO 🍔</footer>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÕES E DADOS
+========================================================= */
+const DEFAULTS = {
+  whatsapp: "",
+  combo: "Combo Chaves",
+  adminPassword: "2468"
+};
+
+let config = {...DEFAULTS, ...loadJSON("chaves_config", {})};
+let stats = loadJSON("chaves_stats", {games:0,wins:0,draws:0,losses:0});
+let history = loadJSON("chaves_history", []);
+let player = {name:"", instagram:""};
+let board = Array(9).fill("");
+let gameOver = false;
+let busy = false;
+let difficulty = "medium";
+let audioContext = null;
+
+function loadJSON(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch(e) {
+    return fallback;
+  }
+}
+function saveJSON(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.getElementById("adminLink").style.display = id==="welcome" ? "block" : "none";
+}
+function toast(message) {
+  const el=document.getElementById("toast");
+  el.textContent=message;
+  el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),2600);
+}
+
+/* =========================================================
+   INÍCIO E CADASTRO
+========================================================= */
+function startGame() {
+  const name=document.getElementById("playerName").value.trim();
+  let instagram=document.getElementById("playerInstagram").value.trim();
+
+  if(!name) {
+    toast("Digite seu nome para continuar.");
+    return;
+  }
+  if(!instagram) {
+    toast("Digite seu Instagram para continuar.");
+    return;
+  }
+  if(!instagram.startsWith("@")) instagram="@"+instagram;
+
+  player={name,instagram};
+  sessionStorage.setItem("chaves_player",JSON.stringify(player));
+  resetGame();
+  showScreen("game");
+}
+function goHome() {
+  showScreen("welcome");
+  document.getElementById("playerName").value=player.name||"";
+  document.getElementById("playerInstagram").value=player.instagram||"";
+}
+
+/* =========================================================
+   JOGO DA VELHA
+   Jogador: X / 🍔
+   Computador: O / 🍟
+========================================================= */
+const WIN_LINES=[
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function resetGame() {
+  board=Array(9).fill("");
+  gameOver=false;
+  busy=false;
+  difficulty=Math.random()<0.5 ? "medium" : "hard";
+  renderBoard();
+  setStatus("Sua vez! Escolha uma casa.");
+  showScreen("game");
+}
+function renderBoard() {
+  const el=document.getElementById("board");
+  el.innerHTML="";
+  board.forEach((value,index)=>{
+    const button=document.createElement("button");
+    button.className="cell";
+    button.type="button";
+    button.textContent=value==="X"?"🍔":value==="O"?"🍟":"";
+    button.setAttribute("aria-label","Casa "+(index+1));
+    button.disabled=!!value||gameOver||busy;
+    button.addEventListener("click",()=>play(index));
+    el.appendChild(button);
+  });
+}
+function setStatus(text) {
+  document.getElementById("status").textContent=text;
+}
+function winnerOf(state) {
+  for(const line of WIN_LINES) {
+    const [a,b,c]=line;
+    if(state[a] && state[a]===state[b] && state[a]===state[c]) {
+      return {symbol:state[a],line};
+    }
+  }
+  return null;
+}
+function play(index) {
+  if(gameOver||busy||board[index]) return;
+  board[index]="X";
+  sound("move");
+  renderBoard();
+
+  const result=winnerOf(board);
+  if(result) return finish("win",result.line);
+  if(board.every(Boolean)) return finish("draw");
+
+  busy=true;
+  setStatus("A batata está pensando... 🍟");
+  renderBoard();
+
+  setTimeout(()=>{
+    computerMove();
+    busy=false;
+    renderBoard();
+
+    const computerResult=winnerOf(board);
+    if(computerResult) return finish("loss",computerResult.line);
+    if(board.every(Boolean)) return finish("draw");
+
+    setStatus("Sua vez! Escolha uma casa.");
+    renderBoard();
+  },550);
+}
+
+/* Inteligência artificial: minimax */
+function availableMoves(state) {
+  return state.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+}
+function minimax(state,isMaximizing,depth=0) {
+  const winner=winnerOf(state);
+  if(winner?.symbol==="O") return 10-depth;
+  if(winner?.symbol==="X") return depth-10;
+  if(state.every(Boolean)) return 0;
+
+  if(isMaximizing) {
+    let best=-Infinity;
+    for(const move of availableMoves(state)) {
+      state[move]="O";
+      best=Math.max(best,minimax(state,false,depth+1));
+      state[move]="";
+    }
+    return best;
+  } else {
+    let best=Infinity;
+    for(const move of availableMoves(state)) {
+      state[move]="X";
+      best=Math.min(best,minimax(state,true,depth+1));
+      state[move]="";
+    }
+    return best;
+  }
+}
+function bestMove() {
+  let bestScore=-Infinity;
+  let moves=[];
+  for(const move of availableMoves(board)) {
+    board[move]="O";
+    const score=minimax(board,false);
+    board[move]="";
+    if(score>bestScore) {
+      bestScore=score;
+      moves=[move];
+    } else if(score===bestScore) {
+      moves.push(move);
+    }
+  }
+  return moves[Math.floor(Math.random()*moves.length)];
+}
+function tacticalMove() {
+  const moves=availableMoves(board);
+  // Vencer se possível
+  for(const move of moves) {
+    board[move]="O";
+    const win=!!winnerOf(board);
+    board[move]="";
+    if(win) return move;
+  }
+  // Bloquear vitória do jogador
+  for(const move of moves) {
+    board[move]="X";
+    const win=!!winnerOf(board);
+    board[move]="";
+    if(win) return move;
+  }
+  // Priorizar centro e cantos
+  if(board[4]==="") return 4;
+  const corners=[0,2,6,8].filter(i=>board[i]==="");
+  if(corners.length && Math.random()<0.75)
+    return corners[Math.floor(Math.random()*corners.length)];
+  return moves[Math.floor(Math.random()*moves.length)];
+}
+function computerMove() {
+  const move=difficulty==="hard" ? bestMove() :
+    (Math.random()<0.65 ? tacticalMove() :
+      availableMoves(board)[Math.floor(Math.random()*availableMoves(board).length)]);
+  if(move===undefined) return;
+  board[move]="O";
+  sound("move");
+}
+
+/* =========================================================
+   FINALIZAÇÃO E CUPOM
+========================================================= */
+function finish(outcome,line=[]) {
+  gameOver=true;
+  busy=false;
+  renderBoard();
+
+  document.querySelectorAll(".cell").forEach((cell,index)=>{
+    if(line.includes(index)) cell.classList.add("winner");
+  });
+
+  stats.games++;
+  let discount=0;
+  let prize="Sem desconto";
+  let icon="😅";
+  let title="QUASE LÁ!";
+  let message="Dessa vez a batata levou a melhor. Tente novamente!";
+
+  if(outcome==="win") {
+    stats.wins++;
+    discount=30;
+    prize="30% de desconto";
+    icon="🏆";
+    title="VOCÊ VENCEU!";
+    message="Mandou muito bem! Você derrotou a batata e conquistou 30% OFF!";
+    confetti();
+    sound("win");
+  } else if(outcome==="draw") {
+    stats.draws++;
+    discount=10;
+    prize="10% de desconto no "+config.combo;
+    icon="🤝";
+    title="DEU EMPATE!";
+    message="Ninguém levou essa! Mas você ganhou 10% OFF no "+config.combo+".";
+    sound("draw");
+  } else {
+    stats.losses++;
+    sound("loss");
+  }
+
+  saveJSON("chaves_stats",stats);
+
+  let code="";
+  if(discount>0) {
+    code="CHAVES-"+Math.random().toString(36).substring(2,8).toUpperCase();
+  }
+
+  const record={
+    name:player.name,
+    instagram:player.instagram,
+    outcome,
+    discount,
+    prize,
+    code,
+    date:new Date().toISOString()
+  };
+  history.push(record);
+  saveJSON("chaves_history",history);
+
+  document.getElementById("resultIcon").textContent=icon;
+  document.getElementById("resultTitle").textContent=title;
+  document.getElementById("resultText").textContent=message;
+  document.getElementById("couponArea").style.display=discount>0?"block":"none";
+
+  if(discount>0) {
+    document.getElementById("couponCode").textContent=code;
+    document.getElementById("couponDiscount").textContent=prize;
+    document.getElementById("receiptName").textContent=player.name;
+    document.getElementById("receiptInstagram").textContent=player.instagram;
+    document.getElementById("receiptDate").textContent=new Date().toLocaleString("pt-BR");
+    document.getElementById("receiptPrize").textContent=prize;
+    document.getElementById("receiptCode").textContent=code;
+  }
+  showScreen("result");
+}
+
+/* =========================================================
+   SOM
+========================================================= */
+function sound(type) {
+  try {
+    audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state==="suspended") audioContext.resume();
+
+    const osc=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+
+    const now=audioContext.currentTime;
+    const frequencies={
+      move:[420],
+      win:[523,659,784,1046],
+      draw:[440,554],
+      loss:[300,220]
+    }[type]||[440];
+
+    frequencies.forEach((frequency,i)=>{
+      const start=now+i*.13;
+      osc.frequency.setValueAtTime(frequency,start);
+      gain.gain.setValueAtTime(.0001,start);
+      gain.gain.exponentialRampToValueAtTime(.12,start+.02);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+.12);
+    });
+    osc.start(now);
+    osc.stop(now+frequencies.length*.13+.15);
+  } catch(e) {}
+}
+
+/* =========================================================
+   CONFETES
+========================================================= */
+function confetti() {
+  const canvas=document.getElementById("confetti");
+  const ctx=canvas.getContext("2d");
+  const ratio=window.devicePixelRatio||1;
+  canvas.width=window.innerWidth*ratio;
+  canvas.height=window.innerHeight*ratio;
+  ctx.scale(ratio,ratio);
+
+  const pieces=Array.from({length:150},()=>({
+    x:Math.random()*window.innerWidth,
+    y:-20-Math.random()*window.innerHeight*.5,
+    size:4+Math.random()*7,
+    speed:2+Math.random()*5,
+    angle:Math.random()*6,
+    spin:(Math.random()-.5)*.2
+  }));
+
+  let frame=0;
+  function animate() {
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+    pieces.forEach((p,i)=>{
+      p.y+=p.speed;
+      p.x+=Math.sin(p.angle)*1.5;
+      p.angle+=p.spin;
+      ctx.fillStyle=["#ffc84a","#a83235","#26734d","#f28c28","#70252b"][i%5];
+      ctx.fillRect(p.x,p.y,p.size,p.size*.65);
+    });
+    frame++;
+    if(frame<130) requestAnimationFrame(animate);
+    else ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+  }
+  animate();
+}
+
+/* =========================================================
+   WHATSAPP E COMPROVANTE
+========================================================= */
+function shareWhatsApp() {
+  const code=document.getElementById("couponCode").textContent;
+  const prize=document.getElementById("couponDiscount").textContent;
+  const message=
+    "Olá! Participei do desafio Chaves Burguer!\n"+
+    "Nome: "+player.name+"\n"+
+    "Instagram: "+player.instagram+"\n"+
+    "Prêmio: "+prize+"\n"+
+    "Cupom: "+code+"\n"+
+    "Vou apresentar meu comprovante na loja!";
+  const number=(config.whatsapp||"").replace(/\D/g,"");
+  const url=number
+    ?"https://wa.me/"+number+"?text="+encodeURIComponent(message)
+    :"https://wa.me/?text="+encodeURIComponent(message);
+  window.open(url,"_blank");
+}
+
+/* =========================================================
+   ADMINISTRAÇÃO
+========================================================= */
+function openAdmin() {
+  const password=prompt("Digite a senha administrativa:");
+  if(password===null) return;
+  if(password!==config.adminPassword) {
+    toast("Senha incorreta!");
+    return;
+  }
+  document.getElementById("adminWhats").value=config.whatsapp;
+  document.getElementById("adminCombo").value=config.combo;
+  document.getElementById("adminPassword").value="";
+  updateAdminStats();
+  showScreen("admin");
+}
+function saveAdmin() {
+  const whatsapp=document.getElementById("adminWhats").value.trim();
+  const combo=document.getElementById("adminCombo").value.trim();
+  const newPassword=document.getElementById("adminPassword").value.trim();
+
+  config.whatsapp=whatsapp;
+  config.combo=combo||DEFAULTS.combo;
+  if(newPassword) config.adminPassword=newPassword;
+
+  saveJSON("chaves_config",config);
+  toast("Configurações salvas!");
+}
+function updateAdminStats() {
+  document.getElementById("statGames").textContent=stats.games||0;
+  document.getElementById("statWins").textContent=stats.wins||0;
+  document.getElementById("statDraws").textContent=stats.draws||0;
+}
+function clearStats() {
+  if(!confirm("Tem certeza que deseja apagar as estatísticas e o histórico deste navegador?")) return;
+  stats={games:0,wins:0,draws:0,losses:0};
+  history=[];
+  saveJSON("chaves_stats",stats);
+  saveJSON("chaves_history",history);
+  updateAdminStats();
+  toast("Estatísticas apagadas.");
+}
+function exportResults() {
+  if(!history.length) {
+    toast("Ainda não existem resultados para exportar.");
+    return;
+  }
+  const columns=["Nome","Instagram","Resultado","Desconto","Prêmio","Cupom","Data"];
+  const rows=history.map(item=>[
+    item.name,item.instagram,item.outcome,item.discount,
+    item.prize,item.code,item.date
+  ]);
+  const csv=[columns,...rows]
+    .map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";"))
+    .join("\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="chaves-burguer-resultados.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+  toast("Arquivo CSV exportado!");
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+========================================================= */
+(function init() {
+  const saved=sessionStorage.getItem("chaves_player");
+  if(saved) {
+    try {
+      player=JSON.parse(saved);
+      document.getElementById("playerName").value=player.name||"";
+      document.getElementById("playerInstagram").value=player.instagram||"";
+    } catch(e) {}
+  }
+})();
+</script>
+</body>
+</html>
