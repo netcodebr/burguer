@@ -48,7 +48,6 @@ button:disabled{cursor:not-allowed}
 
 .app{width:100%;max-width:480px;margin:auto}
 
-/* Header simétrico */
 header{
   display:grid;
   grid-template-columns:1fr auto 1fr;
@@ -402,6 +401,16 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:22px 0 10px;line-he
 .pill.used{background:#eee;color:#555}
 .pill.expired{background:#fde8e8;color:#9E1B1B}
 
+.hash-box{
+  background:white;border:1px dashed #9e1b1b40;
+  border-radius:12px;padding:11px;margin-top:14px;
+}
+.hash-code{
+  display:block;font-family:monospace;font-size:10px;
+  background:var(--cream);padding:8px;border-radius:8px;
+  word-break:break-all;margin:8px 0;color:var(--dark);
+}
+
 .config-note{
   background:#fff0c9;border:1px solid #e59a1050;
   border-radius:12px;padding:11px;
@@ -699,6 +708,12 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:22px 0 10px;line-he
         <input id="newPass2" type="password" minlength="4" autocomplete="new-password">
       </div>
       <button class="btn secondary" id="changePassBtn" type="button">🔑 Atualizar senha</button>
+
+      <div class="hash-box">
+        <strong style="font-size:12px;color:var(--red)">📤 Hash Atual para o Código</strong>
+        <code class="hash-code" id="hashExportCode"></code>
+        <button class="btn secondary small-btn" id="copyHashBtn" type="button">📋 Copiar linha do Hash</button>
+      </div>
     </div>
 
     <div class="actions">
@@ -706,7 +721,7 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:22px 0 10px;line-he
     </div>
 
     <p class="config-note">
-      🔐 Os dados salvos neste navegador são criptografados com AES-256-GCM e a senha é protegida com hash PBKDF2 com salt aleatório. Como não há servidor externo, limpar os dados do navegador apagará os registros locais. Para validação compartilhada entre vários aparelhos, utilize um backend.
+      🔐 Dados locais criptografados com AES-256-GCM e senha protegida apenas por hash PBKDF2-SHA256. Aviso técnico: como esta página roda 100% no navegador sem servidor, usuários avançados ainda podem depurar/alterar a cópia local no próprio dispositivo. Para controle antifraude real entre vários clientes, é necessário um servidor (backend).
     </p>
   </div>
 </div>
@@ -726,22 +741,26 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:22px 0 10px;line-he
 <div class="toast-wrap" id="toastContainer" aria-live="polite"></div>
 
 <script>
+(() => {
 "use strict";
 
 /* =====================================================
-   CAMADA CRIPTOGRÁFICA (Web Crypto + Fallback Seguro)
+   COLE AQUI O HASH GERADO NO PASSO 1 (SEM SENHA NO CÓDIGO)
+   Exemplo:
+   const DEFAULT_ADMIN_HASH = {"algo":"pbkdf2-sha256","salt":"...","hash":"..."};
+===================================================== */
+const DEFAULT_ADMIN_HASH = null;
+
+/* =====================================================
+   CAMADA CRIPTOGRÁFICA (Web Crypto + Fallback)
 ===================================================== */
 const CryptoVault = (() => {
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   const hasSubtle = Boolean(window.crypto && window.crypto.subtle);
 
-  // Material base derivado por fragmentos (sem literais óbvios)
-  const SEED_A = [0x43,0x68,0x61,0x76,0x65,0x73,0x42,0x75,0x72,0x67,0x75,0x65,0x72,0x5f,0x56,0x34];
+  const SEED_A = [0x43,0x68,0x61,0x76,0x65,0x73,0x42,0x75,0x72,0x67,0x75,0x65,0x72,0x5f,0x56,0x35];
   const SEED_B = [0x9a,0x1f,0x3c,0x71,0xe2,0x44,0x88,0x0b,0x5e,0xd3,0x27,0x69,0xa1,0xc4,0x12,0xf0];
-  // Credencial inicial ofuscada (2468) - convertida em PBKDF2+salt na inicialização
-  const INIT_MASK = [0x7a,0x3d,0x91,0x5c];
-  const INIT_DATA = [0x48,0x09,0xa7,0x64];
 
   function getBytes(n){
     const arr = new Uint8Array(n);
@@ -763,10 +782,6 @@ const CryptoVault = (() => {
     return out;
   }
 
-  function toHex(bytes){
-    return Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
-  }
-
   function timingSafeEqual(a, b){
     if(a.length !== b.length) return false;
     let diff = 0;
@@ -783,7 +798,6 @@ const CryptoVault = (() => {
     return out;
   }
 
-  /* --- Fallback puro JS (SHA-1 + HMAC-SHA1 + ChaCha20) se crypto.subtle estiver indisponível --- */
   function rotl(v, n){ return ((v << n) | (v >>> (32 - n))) >>> 0; }
 
   function sha1(bytes){
@@ -874,7 +888,6 @@ const CryptoVault = (() => {
     return out;
   }
 
-  /* --- Chaves Web Crypto em cache --- */
   let aesKeyPromise = null;
   let hmacKeyPromise = null;
 
@@ -954,7 +967,6 @@ const CryptoVault = (() => {
       return {algo, salt:toB64(saltBytes), hash:toB64(new Uint8Array(bits))};
     }
 
-    // Fallback iterado
     let block = new Uint8Array(passBytes.length + saltBytes.length);
     block.set(passBytes); block.set(saltBytes, passBytes.length);
     let acc = hmacSha1(saltBytes, block);
@@ -966,14 +978,6 @@ const CryptoVault = (() => {
     if(!record || !record.salt || !record.hash) return false;
     const derived = await hashPassword(passStr, fromB64(record.salt), record.algo);
     return timingSafeEqual(derived.hash, record.hash);
-  }
-
-  function getInitialCredential(){
-    const chars = [];
-    for(let i=0;i<INIT_DATA.length;i++){
-      chars.push(String.fromCharCode(INIT_DATA[i] ^ INIT_MASK[i]));
-    }
-    return chars.join("");
   }
 
   async function signCoupon(baseCode, type, expiry){
@@ -1003,20 +1007,18 @@ const CryptoVault = (() => {
       const plain = await decrypt(raw);
       return plain ? JSON.parse(plain) : null;
     }catch(e){
-      console.warn("Falha ao decifrar chave:", key);
       return null;
     }
   }
 
   return {
-    getBytes, toHex,
-    hashPassword, verifyPassword, getInitialCredential,
+    getBytes, hashPassword, verifyPassword,
     signCoupon, setStorage, getStorage
   };
 })();
 
 /* =====================================================
-   ESTADO & CONFIGURAÇÕES
+   ESTADO & CONFIGURAÇÕES (ESCOPO PRIVADO)
 ===================================================== */
 const DEFAULT_CONFIG = {
   phone: "5511978236734",
@@ -1028,11 +1030,11 @@ const DEFAULT_CONFIG = {
 };
 
 const STORAGE = {
-  config: "chaves_v4_config",
-  stats: "chaves_v4_stats",
-  history: "chaves_v4_history",
-  admin: "chaves_v4_admin",
-  player: "chaves_v4_player"
+  config: "chaves_v5_config",
+  stats: "chaves_v5_stats",
+  history: "chaves_v5_history",
+  admin: "chaves_v5_admin",
+  player: "chaves_v5_player"
 };
 
 const WIN_LINES = [
@@ -1058,7 +1060,6 @@ let audio = null;
 let aiTimer = null;
 let saveQueue = Promise.resolve();
 
-// Controle de brute-force do login
 let failedAttempts = 0;
 let lockUntil = 0;
 let lockInterval = null;
@@ -1113,12 +1114,11 @@ function askConfirm(title, message){
    PERSISTÊNCIA CRIPTOGRAFADA
 ===================================================== */
 async function ensureAdminPassword(){
-  let adminRec = await CryptoVault.getStorage(localStorage, STORAGE.admin);
-  if(!adminRec || !adminRec.hash){
-    const salt = CryptoVault.getBytes(16);
-    const initialPass = CryptoVault.getInitialCredential();
-    adminRec = await CryptoVault.hashPassword(initialPass, salt);
-    await CryptoVault.setStorage(localStorage, STORAGE.admin, adminRec);
+  if(DEFAULT_ADMIN_HASH && DEFAULT_ADMIN_HASH.hash){
+    const existing = await CryptoVault.getStorage(localStorage, STORAGE.admin);
+    if(!existing || !existing.hash){
+      await CryptoVault.setStorage(localStorage, STORAGE.admin, DEFAULT_ADMIN_HASH);
+    }
   }
 }
 
@@ -1134,9 +1134,7 @@ async function loadData(){
     if(savedStats) stats = {...stats, ...savedStats};
     if(Array.isArray(savedHist)) history = savedHist;
     if(savedPlayer && savedPlayer.name) player = savedPlayer;
-  }catch(e){
-    console.warn("Erro ao carregar dados criptografados.", e);
-  }
+  }catch(e){}
   updateCombo();
 }
 
@@ -1338,9 +1336,7 @@ function aiMove(){
     if(difficulty === "easy") index = available[Math.floor(Math.random()*available.length)];
     else if(difficulty === "medium") index = Math.random() < .65 ? tacticalMove() : available[Math.floor(Math.random()*available.length)];
     else index = bestMove();
-  }catch(err){
-    console.error("Erro na IA; usando fallback:", err);
-  }
+  }catch(err){}
 
   if(!available.includes(index)){
     index = available[Math.floor(Math.random()*available.length)];
@@ -1590,7 +1586,6 @@ function showResult(outcome, coupon){
     $("ticketExpiry").textContent = formatOnlyDate(coupon.expiry);
     $("ticketCode").textContent = coupon.code;
 
-    // QR Code contém apenas o código assinado (sem expor PII)
     const qrText = encodeURIComponent(`CHAVES-BURGUER|${coupon.code}`);
     const qrImg = $("qrCode");
     $("qrFallback").classList.add("hidden");
@@ -1686,7 +1681,13 @@ function startLockCountdown(){
   lockInterval = setInterval(tick, 1000);
 }
 
-$("adminBtn").onclick = () => {
+$("adminBtn").onclick = async () => {
+  const adminRec = await CryptoVault.getStorage(localStorage, STORAGE.admin);
+  if(!adminRec || !adminRec.hash){
+    toast("Painel bloqueado: configure DEFAULT_ADMIN_HASH no código.", "err");
+    return;
+  }
+
   $("authPassword").value = "";
   $("authPassword").type = "password";
   $("toggleAuthVis").textContent = "👁️";
@@ -1733,7 +1734,7 @@ $("authForm").addEventListener("submit", async e => {
 
   failedAttempts = 0;
   closeModal("authModal");
-  openAdmin();
+  await openAdmin();
 });
 
 function switchTab(tabName){
@@ -1754,7 +1755,14 @@ $("tabOverview").onclick = () => switchTab("overview");
 $("tabHistory").onclick = () => switchTab("history");
 $("tabSettings").onclick = () => switchTab("settings");
 
-function openAdmin(){
+async function refreshHashExport(){
+  const adminRec = await CryptoVault.getStorage(localStorage, STORAGE.admin);
+  $("hashExportCode").textContent = adminRec
+    ? `const DEFAULT_ADMIN_HASH = ${JSON.stringify(adminRec)};`
+    : "const DEFAULT_ADMIN_HASH = null;";
+}
+
+async function openAdmin(){
   $("cfgPhone").value = config.phone;
   $("cfgCombo").value = config.combo;
   $("cfgWin").value = config.win;
@@ -1769,6 +1777,7 @@ function openAdmin(){
 
   updateStats();
   renderHistory();
+  await refreshHashExport();
   switchTab("overview");
   openModal("adminModal");
 }
@@ -1848,7 +1857,6 @@ function renderHistory(){
 $("historySearch").oninput = renderHistory;
 $("historyFilter").onchange = renderHistory;
 
-/* Validador & Resgate de Cupons */
 async function checkCoupon(){
   const raw = $("couponCheckInput").value.trim().toUpperCase();
   const resBox = $("couponCheckResult");
@@ -1864,7 +1872,6 @@ async function checkCoupon(){
     return;
   }
 
-  // Verifica assinatura criptográfica
   const parts = item.code.split("-");
   let sigOk = false;
   if(parts.length === 3){
@@ -1961,7 +1968,18 @@ $("changePassBtn").onclick = async () => {
   const newRec = await CryptoVault.hashPassword(p1, newSalt);
   await CryptoVault.setStorage(localStorage, STORAGE.admin, newRec);
   $("curPass").value = ""; $("newPass1").value = ""; $("newPass2").value = "";
-  toast("Senha administrativa atualizada com sucesso!", "ok");
+  await refreshHashExport();
+  toast("Senha administrativa atualizada!", "ok");
+};
+
+$("copyHashBtn").onclick = async () => {
+  const text = $("hashExportCode").textContent;
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("Linha do Hash copiada!", "ok");
+  }catch(e){
+    toast("Copie o texto manualmente da caixa acima.");
+  }
 };
 
 $("resetStatsBtn").onclick = async () => {
@@ -2048,6 +2066,7 @@ document.addEventListener("keydown", e => {
     $("playerInsta").value = player.instagram.replace(/^@/, "");
     showGame();
   }
+})();
 })();
 </script>
 </body>
