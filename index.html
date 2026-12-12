@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -13,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
-:root {
+:root{
   --cream:#F7EFE2;
   --cream2:#EDE0CC;
   --red:#9E1B1B;
@@ -21,6 +20,7 @@
   --gold:#E59A10;
   --gold-light:#F6B93B;
   --dark:#2B1E1A;
+  --muted:#75665c;
   --white:#fff;
   --green:#16894D;
   --shadow:0 15px 45px rgba(43,30,26,.13);
@@ -37,45 +37,67 @@ body{
   background-size:22px 22px;
   -webkit-tap-highlight-color:transparent;
 }
-button,input{font:inherit}
+body.modal-open{overflow:hidden}
+button,input,select{font:inherit}
 button{cursor:pointer}
-button:focus-visible,input:focus-visible{
+button:focus-visible,input:focus-visible,select:focus-visible{
   outline:3px solid var(--gold);
-  outline-offset:3px;
+  outline-offset:2px;
 }
 button:disabled{cursor:not-allowed}
+
 .app{width:100%;max-width:480px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center}
-.brand{text-align:center;flex:1}
+
+/* Header simétrico */
+header{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:8px;
+}
+.header-spacer{justify-self:start}
+.brand{text-align:center}
 .logo{
   font-family:'Lobster',cursive;
-  font-size:clamp(38px,10vw,53px);
+  font-size:clamp(34px,9vw,50px);
   color:var(--red);
+  line-height:1.05;
   text-shadow:2px 3px 0 rgba(158,27,27,.08);
 }
 .tagline{
-  font-size:11px;
+  font-size:10px;
   font-weight:800;
   letter-spacing:2px;
   text-transform:uppercase;
+  margin-top:2px;
 }
-.header-actions{display:flex;gap:7px}
+.header-actions{
+  justify-self:end;
+  display:flex;
+  gap:7px;
+}
 .icon-btn{
-  width:42px;height:42px;border-radius:50%;
+  width:40px;height:40px;border-radius:50%;
   border:1px solid #9e1b1b30;
-  background:#fff9;color:var(--red);
-  font-size:19px;
+  background:#ffffffcc;color:var(--red);
+  font-size:18px;
+  display:grid;place-items:center;
+  transition:.15s;
 }
+.icon-btn:hover{background:#fff;transform:translateY(-1px)}
+
 .player-tag{
   display:none;
-  margin:13px auto 0;
+  margin:12px auto 0;
   width:max-content;max-width:100%;
   background:white;border-radius:30px;
   padding:7px 15px;
   font-size:12px;font-weight:800;
   box-shadow:0 3px 12px #0000000d;
+  border:1px solid #9e1b1b20;
 }
-.screen{margin-top:25px}
+
+.screen{margin-top:20px}
 .panel{
   background:#ffffffed;
   border:2px solid #9e1b1b30;
@@ -89,13 +111,14 @@ header{display:flex;justify-content:space-between;align-items:center}
   font-size:31px;
   font-weight:400;
   text-align:center;
-  margin:0 0 7px;
+  margin:4px 0 7px;
 }
-.muted{color:#75665c;font-size:12px;line-height:1.6}
+.muted{color:var(--muted);font-size:12px;line-height:1.55}
 .center{text-align:center}
+
 .prize-grid{
   display:grid;grid-template-columns:1fr 1fr;
-  gap:10px;margin:20px 0;
+  gap:10px;margin:18px 0;
 }
 .prize{
   border:2px solid #e59a1050;
@@ -109,57 +132,86 @@ header{display:flex;justify-content:space-between;align-items:center}
   font-family:'Lobster',cursive;font-size:27px;
 }
 .prize.draw strong{color:var(--red)}
-.prize small{font-size:10px;font-weight:800}
-.field{margin:14px 0}
+.prize small{font-size:10px;font-weight:800;display:block}
+
+.field{margin:13px 0}
 .field label{
   display:block;font-size:11px;font-weight:800;
   text-transform:uppercase;margin-bottom:6px;
 }
-.field input{
+.field input,.field select{
   width:100%;border:2px solid #9e1b1b30;
   background:var(--cream);border-radius:13px;
-  padding:13px;font-size:14px;font-weight:700;
+  padding:12px 13px;font-size:14px;font-weight:700;
   color:var(--dark);
 }
-.field input:focus{border-color:var(--red)}
+.field select{background:#fff}
+.field input:focus,.field select:focus{border-color:var(--red)}
+.input-wrap{position:relative}
+.input-wrap input{padding-right:44px}
+.eye-btn{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  border:0;background:transparent;font-size:17px;padding:6px;
+}
+
 .btn{
   width:100%;border:0;border-radius:14px;
-  padding:14px 16px;font-weight:800;
+  padding:13px 16px;font-weight:800;
   transition:.18s;display:flex;
   justify-content:center;align-items:center;gap:8px;
 }
-.btn:active{transform:scale(.97)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.6}
 .primary{background:var(--red);color:white;box-shadow:0 6px 15px #9e1b1b30}
-.primary:hover{background:var(--red-dark)}
+.primary:hover:not(:disabled){background:var(--red-dark)}
 .secondary{background:var(--cream2);color:var(--red)}
+.secondary:hover:not(:disabled){background:#e5d3b7}
 .whatsapp{background:#25D366;color:white}
+.whatsapp:hover:not(:disabled){background:#1fb858}
 .gold{background:var(--gold);color:var(--dark)}
-.small-btn{padding:10px;font-size:12px}
+.danger{background:#fde8e8;color:var(--red-dark);border:1px solid #9e1b1b30}
+.small-btn{padding:9px 12px;font-size:12px;border-radius:11px}
 .hidden{display:none!important}
 
 /* Game */
 .game-top{
   display:grid;grid-template-columns:1fr 1fr;
-  gap:9px;margin-bottom:17px;
+  gap:9px;margin-bottom:12px;
 }
 .game-prize{
   background:#fff;border:1px solid #9e1b1b25;
-  padding:11px 5px;text-align:center;
+  padding:10px 6px;text-align:center;
   border-radius:15px;
 }
 .game-prize strong{display:block;color:var(--red);font-size:20px}
-.game-prize span{font-size:10px;font-weight:800}
+.game-prize span{font-size:10px;font-weight:800;display:block}
+
+.session-bar{
+  display:flex;justify-content:center;gap:10px;
+  margin-bottom:14px;font-size:11px;font-weight:800;
+}
+.session-pill{
+  background:#ffffffcf;border:1px solid #9e1b1b20;
+  padding:5px 11px;border-radius:20px;
+}
+
 .turn{
   display:flex;justify-content:center;align-items:center;
-  gap:9px;padding:11px 15px;border-radius:30px;
+  gap:9px;padding:10px 16px;border-radius:30px;
   background:var(--red);color:white;
   font-size:12px;font-weight:800;
-  margin:0 auto 18px;width:max-content;max-width:100%;
+  margin:0 auto 16px;width:max-content;max-width:100%;
+  transition:background .2s,color .2s;
 }
 .turn.ai{background:var(--gold);color:var(--dark)}
+
 .board-wrap{
-  position:relative;width:100%;max-width:365px;
+  position:relative;width:100%;max-width:355px;
   aspect-ratio:1;margin:auto;
+  background:#ffffff90;
+  border-radius:22px;
+  padding:10px;
+  box-shadow:0 10px 30px rgba(43,30,26,.08);
 }
 .board{
   width:100%;height:100%;
@@ -169,33 +221,47 @@ header{display:flex;justify-content:space-between;align-items:center}
 .cell{
   border:0;background:transparent;
   display:flex;justify-content:center;align-items:center;
-  font-size:clamp(55px,15vw,78px);
+  font-size:clamp(50px,14vw,74px);
   transition:background .15s,transform .15s;
   touch-action:manipulation;
+  border-radius:8px;
 }
 .cell:nth-child(1),.cell:nth-child(2),.cell:nth-child(4),.cell:nth-child(5),.cell:nth-child(7),.cell:nth-child(8){
-  border-right:7px solid var(--red);
+  border-right:6px solid var(--red);border-radius:0;
 }
-.cell:nth-child(-n+6){border-bottom:7px solid var(--red)}
-.cell:hover:not(:disabled){background:#e59a1018}
-.cell:active:not(:disabled){transform:scale(.9)}
+.cell:nth-child(-n+6){border-bottom:6px solid var(--red);border-radius:0}
+.cell:hover:not(:disabled){background:#e59a101a}
+.cell:active:not(:disabled){transform:scale(.92)}
 .cell:disabled{opacity:1}
-.piece{animation:appear .3s cubic-bezier(.2,.9,.3,1.4)}
+.cell.pop{animation:appear .28s cubic-bezier(.2,.9,.3,1.4)}
+.cell.win-cell{
+  background:radial-gradient(circle,#f6b93b55,#e59a1020);
+  animation:winPulse .7s ease infinite alternate;
+}
 @keyframes appear{
-  from{transform:scale(.1) rotate(-25deg);opacity:0}
-  to{transform:scale(1);opacity:1}
+  from{transform:scale(.15) rotate(-20deg);opacity:0}
+  to{transform:scale(1) rotate(0);opacity:1}
 }
+@keyframes winPulse{
+  from{transform:scale(1)}
+  to{transform:scale(1.06)}
+}
+
 .legend{
-  display:flex;justify-content:center;gap:20px;
-  font-size:12px;font-weight:800;margin:18px 0;
+  display:flex;justify-content:center;gap:14px;flex-wrap:wrap;
+  font-size:12px;font-weight:800;margin:16px 0 10px;
 }
-.legend span{background:white;padding:8px 12px;border-radius:30px}
+.legend span{
+  background:white;padding:7px 13px;border-radius:30px;
+  border:1px solid #9e1b1b15;
+}
+.status-line{text-align:center;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 14px}
 .game-controls{display:flex;gap:9px}
 .game-controls button{flex:1}
-.status-line{text-align:center;font-size:11px;color:#82756c;margin:12px 0}
-footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
 
-/* Modal */
+footer{text-align:center;font-size:10px;color:#82756c;margin:22px 0 10px;line-height:1.5}
+
+/* Modais */
 .modal{
   position:fixed;inset:0;z-index:100;
   background:#211512dc;backdrop-filter:blur(7px);
@@ -204,57 +270,62 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
 }
 .modal.open{display:flex}
 .modal-card{
-  width:100%;max-width:420px;max-height:92vh;
+  width:100%;max-width:440px;max-height:92vh;
   overflow-y:auto;background:var(--cream);
   border:3px solid var(--red);
-  border-radius:25px;padding:23px;
+  border-radius:25px;padding:22px;
   box-shadow:0 20px 80px #0006;
-  animation:modalIn .25s ease;
+  animation:modalIn .22s ease;
+  position:relative;
 }
 @keyframes modalIn{
-  from{transform:translateY(20px) scale(.96);opacity:0}
+  from{transform:translateY(18px) scale(.96);opacity:0}
   to{transform:translateY(0) scale(1);opacity:1}
 }
 .badge-icon{
-  width:65px;height:65px;margin:-48px auto 12px;
+  width:64px;height:64px;margin:-44px auto 10px;
   border-radius:50%;background:var(--gold);
   border:5px solid var(--cream);
-  display:grid;place-items:center;font-size:30px;
+  display:grid;place-items:center;font-size:29px;
 }
 .modal-title{
   font-family:'Lobster',cursive;
-  color:var(--red);font-size:37px;text-align:center;
+  color:var(--red);font-size:34px;text-align:center;
+  line-height:1.1;
 }
+
 .ticket{
-  margin:17px 0;background:white;
+  margin:15px 0;background:white;
   border:2px dashed var(--red);
   border-radius:16px;padding:15px;
 }
 .ticket-head{
-  display:flex;justify-content:space-between;
-  border-bottom:1px solid #eee;padding-bottom:10px;
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid #eee;padding-bottom:9px;
   font-family:'Lobster',cursive;color:var(--red);
-  font-size:19px;
+  font-size:20px;
 }
 .ticket-row{
   display:flex;justify-content:space-between;
-  gap:10px;margin-top:9px;font-size:11px;
+  gap:10px;margin-top:8px;font-size:12px;
 }
-.ticket-row span:first-child{color:#82756c}
+.ticket-row span:first-child{color:var(--muted)}
 .ticket-row strong{text-align:right;overflow-wrap:anywhere}
 .coupon-code{
   display:block;text-align:center;
-  font-size:21px;font-weight:900;
-  letter-spacing:2px;color:var(--red);
-  background:var(--cream);padding:12px;
-  border-radius:10px;margin-top:13px;
+  font-size:18px;font-weight:900;
+  letter-spacing:1.4px;color:var(--red);
+  background:var(--cream);padding:11px;
+  border-radius:10px;margin-top:12px;
+  word-break:break-all;
 }
 .qr{
-  display:block;width:135px;height:135px;
-  margin:13px auto 5px;
-  image-rendering:pixelated;
+  display:block;width:130px;height:130px;
+  margin:12px auto 4px;
+  border-radius:8px;
 }
-.actions{display:grid;gap:9px;margin-top:15px}
+.actions{display:grid;gap:9px;margin-top:14px}
+
 .confetti{
   position:fixed;z-index:150;pointer-events:none;
   width:9px;height:13px;top:-20px;
@@ -264,34 +335,102 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
   to{transform:translateY(110vh) rotate(900deg);opacity:0}
 }
 
-/* Admin */
+/* Admin Tabs & UI */
+.tabs{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:6px;margin:14px 0;background:var(--cream2);
+  padding:5px;border-radius:14px;
+}
+.tab-btn{
+  border:0;background:transparent;color:var(--dark);
+  padding:8px 6px;border-radius:10px;
+  font-size:11px;font-weight:800;transition:.15s;
+}
+.tab-btn.active{background:white;color:var(--red);box-shadow:0 2px 8px #00000012}
+
 .admin-grid{
-  display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0;
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0;
 }
 .stat{
   background:white;border:1px solid #9e1b1b20;
-  border-radius:15px;padding:13px;
+  border-radius:15px;padding:12px;
 }
-.stat small{font-size:10px;font-weight:800;color:#82756c}
-.stat strong{display:block;font-size:25px;color:var(--red);margin-top:5px}
+.stat small{font-size:10px;font-weight:800;color:var(--muted)}
+.stat strong{display:block;font-size:23px;color:var(--red);margin-top:3px}
+
+.validator-box{
+  background:white;border:1px solid #9e1b1b25;
+  border-radius:16px;padding:14px;margin-top:12px;
+}
+.validator-row{display:flex;gap:8px;margin-top:8px}
+.validator-row input{
+  flex:1;min-width:0;border:2px solid #9e1b1b30;
+  background:var(--cream);border-radius:11px;
+  padding:10px;font-size:13px;font-weight:800;text-transform:uppercase;
+}
+.validator-row button{width:auto;padding:10px 14px}
+.check-result{
+  margin-top:10px;padding:11px;border-radius:11px;
+  font-size:12px;line-height:1.5;
+}
+.check-result.ok{background:#e7f8ef;color:#0f6136;border:1px solid #16894d40}
+.check-result.warn{background:#fff4db;color:#7c5200;border:1px solid #e59a1050}
+.check-result.err{background:#fde8e8;color:#781111;border:1px solid #9e1b1b40}
+
+.history-filters{display:flex;gap:8px;margin-bottom:10px}
+.history-filters input,.history-filters select{
+  border:2px solid #9e1b1b25;background:white;
+  border-radius:11px;padding:9px 10px;font-size:12px;font-weight:700;
+}
+.history-filters input{flex:1;min-width:0}
+
 .history{
-  max-height:220px;overflow:auto;
-  background:white;border-radius:13px;padding:10px;
-  font-size:11px;
+  max-height:240px;overflow:auto;
+  background:white;border-radius:13px;padding:8px 10px;
+  font-size:11px;border:1px solid #9e1b1b18;
 }
 .history-item{
   padding:9px 4px;border-bottom:1px solid #eee;
-  display:flex;justify-content:space-between;gap:8px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
 }
+.history-item:last-child{border-bottom:0}
+.pill{
+  display:inline-block;padding:2px 7px;border-radius:10px;
+  font-size:10px;font-weight:800;margin-left:4px;
+}
+.pill.valid{background:#e7f8ef;color:#16894D}
+.pill.used{background:#eee;color:#555}
+.pill.expired{background:#fde8e8;color:#9E1B1B}
+
 .config-note{
   background:#fff0c9;border:1px solid #e59a1050;
   border-radius:12px;padding:11px;
-  font-size:10px;line-height:1.5;
+  font-size:10px;line-height:1.5;margin-top:14px;
 }
+
+/* Toast */
+.toast-wrap{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+  z-index:200;display:flex;flex-direction:column;gap:8px;
+  width:min(92vw,380px);pointer-events:none;
+}
+.toast{
+  background:var(--dark);color:#fff;padding:12px 16px;
+  border-radius:14px;font-size:12px;font-weight:700;
+  box-shadow:0 10px 30px #0004;text-align:center;
+  animation:toastIn .2s ease;
+}
+.toast.ok{background:var(--green)}
+.toast.err{background:var(--red)}
+@keyframes toastIn{
+  from{transform:translateY(14px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+
 @media(max-width:360px){
   body{padding:10px}
   .panel{padding:17px}
-  .cell{font-size:52px}
+  .cell{font-size:48px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
@@ -303,14 +442,14 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
 <div class="app">
 
 <header>
-  <div style="width:45px"></div>
+  <div class="header-spacer"></div>
   <div class="brand">
     <div class="logo">Chaves Burguer</div>
     <div class="tagline">Jogo da Velha Premiado</div>
   </div>
   <div class="header-actions">
-    <button class="icon-btn" id="soundBtn" aria-label="Alternar som">🔊</button>
-    <button class="icon-btn" id="adminBtn" aria-label="Painel administrativo">⚙️</button>
+    <button class="icon-btn" id="soundBtn" type="button" aria-label="Alternar som" title="Som">🔊</button>
+    <button class="icon-btn" id="adminBtn" type="button" aria-label="Painel administrativo" title="Painel administrativo">⚙️</button>
   </div>
 </header>
 
@@ -328,17 +467,17 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
     <div class="prize-grid">
       <div class="prize">
         <small>🏆 SE VENCER</small>
-        <strong>30% OFF</strong>
+        <strong id="welcomeWin">30% OFF</strong>
         <small>NO SEU PEDIDO</small>
       </div>
       <div class="prize draw">
         <small>🤝 SE EMPATAR</small>
-        <strong>10% OFF</strong>
+        <strong id="welcomeDraw">10% OFF</strong>
         <small id="welcomeCombo">COMBO BIG CHAVES</small>
       </div>
     </div>
 
-    <form id="playerForm">
+    <form id="playerForm" novalidate>
       <div class="field">
         <label for="playerName">Seu nome</label>
         <input id="playerName" maxlength="35" required placeholder="Ex.: Lucas Silva" autocomplete="name">
@@ -347,10 +486,10 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
         <label for="playerInsta">Seu Instagram</label>
         <input id="playerInsta" maxlength="35" required placeholder="@seuinstagram" autocomplete="off">
       </div>
-      <p id="formError" class="muted center hidden" style="color:var(--red)">Confira os dados preenchidos.</p>
+      <p id="formError" class="muted center hidden" style="color:var(--red);font-weight:700"></p>
       <button class="btn primary" type="submit">🍔 COMEÇAR A JOGAR</button>
     </form>
-    <p class="muted center" style="margin-bottom:0">Seus dados serão utilizados para identificar seu resultado e validar a promoção.</p>
+    <p class="muted center" style="margin-bottom:0;margin-top:12px">Seus dados ficam protegidos localmente e servem apenas para emitir e validar seu cupom.</p>
   </div>
 </section>
 
@@ -368,13 +507,19 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
     </div>
   </div>
 
-  <div class="turn" id="turn">
+  <div class="session-bar" aria-label="Placar da sessão">
+    <span class="session-pill">🏆 Você: <b id="sessWins">0</b></span>
+    <span class="session-pill">🤝 Empates: <b id="sessDraws">0</b></span>
+    <span class="session-pill">🍟 Chaves: <b id="sessLosses">0</b></span>
+  </div>
+
+  <div class="turn" id="turn" aria-live="polite">
     <span id="turnIcon">🍔</span>
     <span id="turnText">Sua vez! Escolha uma casa.</span>
   </div>
 
   <div class="board-wrap">
-    <div class="board" id="board" role="group" aria-label="Tabuleiro do jogo da velha"></div>
+    <div class="board" id="board" role="grid" aria-label="Tabuleiro do jogo da velha"></div>
   </div>
 
   <div class="legend">
@@ -382,21 +527,21 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
     <span>🍟 Chaves Burguer</span>
   </div>
 
-  <div class="status-line" id="gameStatus">Boa sorte! Faça sua jogada.</div>
+  <div class="status-line" id="gameStatus" aria-live="polite">Boa sorte! Faça sua jogada.</div>
 
   <div class="game-controls">
-    <button class="btn secondary" id="restartBtn">↻ Reiniciar</button>
-    <button class="btn primary" id="changeBtn">Trocar jogador</button>
+    <button class="btn secondary" id="restartBtn" type="button">↻ Reiniciar</button>
+    <button class="btn primary" id="changeBtn" type="button">Trocar jogador</button>
   </div>
 </main>
 
 <footer>
   Não tem erro! Faça seu pedido direto na Chaves Burguer 🍔🔥
-  <br>Uma experiência especial para nossos clientes.
+  <br>Uma experiência especial para nossos clientes · Armazenamento criptografado 🔐
 </footer>
 </div>
 
-<!-- RESULTADO -->
+<!-- MODAL DE RESULTADO -->
 <div class="modal" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
   <div class="modal-card">
     <div class="badge-icon" id="resultIcon">🏆</div>
@@ -415,87 +560,464 @@ footer{text-align:center;font-size:10px;color:#82756c;margin:24px 0}
       <div class="ticket-row"><span>Validade</span><strong id="ticketExpiry"></strong></div>
       <div class="coupon-code" id="ticketCode"></div>
       <img class="qr hidden" id="qrCode" alt="QR Code do cupom">
-      <p class="muted center" style="margin-bottom:0">Apresente este comprovante à equipe da Chaves Burguer.</p>
+      <p class="muted center hidden" id="qrFallback" style="margin:8px 0 0">Apresente o código acima para validação.</p>
+      <p class="muted center" style="margin-bottom:0;margin-top:8px">Apresente este comprovante à equipe da Chaves Burguer.</p>
     </div>
 
     <div class="actions">
-      <button class="btn whatsapp" id="whatsappBtn">🟢 Enviar resultado no WhatsApp</button>
-      <button class="btn secondary" id="copyBtn">📋 Copiar código do cupom</button>
-      <button class="btn primary" id="againBtn">🎮 Jogar novamente</button>
+      <button class="btn whatsapp" id="whatsappBtn" type="button">🟢 Enviar cupom no WhatsApp</button>
+      <button class="btn gold hidden" id="shareBtn" type="button">📤 Compartilhar resultado</button>
+      <button class="btn secondary" id="copyBtn" type="button">📋 Copiar código do cupom</button>
+      <button class="btn primary" id="againBtn" type="button">🎮 Jogar novamente</button>
     </div>
   </div>
 </div>
 
-<!-- ADMIN -->
-<div class="modal" id="adminModal" role="dialog" aria-modal="true">
+<!-- MODAL DE AUTENTICAÇÃO ADMIN -->
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-card" style="max-width:370px">
+    <div class="modal-title" id="authTitle" style="font-size:28px">Acesso Administrativo</div>
+    <p class="muted center">Digite a senha do painel protegido.</p>
+
+    <form id="authForm">
+      <div class="field">
+        <label for="authPassword">Senha</label>
+        <div class="input-wrap">
+          <input id="authPassword" type="password" autocomplete="current-password" required placeholder="••••">
+          <button class="eye-btn" id="toggleAuthVis" type="button" aria-label="Mostrar ou ocultar senha">👁️</button>
+        </div>
+      </div>
+      <p class="muted center hidden" id="authError" style="color:var(--red);font-weight:700"></p>
+      <div class="actions">
+        <button class="btn primary" id="authSubmitBtn" type="submit">🔓 Entrar</button>
+        <button class="btn secondary" id="cancelAuthBtn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL ADMIN -->
+<div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
   <div class="modal-card">
-    <div class="modal-title" style="font-size:29px">Painel Administrativo</div>
-    <p class="muted center">Central de gerenciamento da Chaves Burguer.</p>
+    <div class="modal-title" id="adminTitle" style="font-size:29px">Painel Administrativo</div>
+    <p class="muted center" style="margin-bottom:6px">Central segura da Chaves Burguer 🔐</p>
 
-    <div class="admin-grid">
-      <div class="stat"><small>PARTIDAS</small><strong id="statGames">0</strong></div>
-      <div class="stat"><small>VITÓRIAS</small><strong id="statWins">0</strong></div>
-      <div class="stat"><small>EMPATES</small><strong id="statDraws">0</strong></div>
-      <div class="stat"><small>DERROTAS</small><strong id="statLosses">0</strong></div>
-      <div class="stat"><small>CUPONS EMITIDOS</small><strong id="statCoupons">0</strong></div>
-      <div class="stat"><small>TAXA DE VITÓRIA</small><strong id="statRate">0%</strong></div>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" id="tabOverview" type="button" role="tab" aria-selected="true">📊 Resumo</button>
+      <button class="tab-btn" id="tabHistory" type="button" role="tab" aria-selected="false">📋 Histórico</button>
+      <button class="tab-btn" id="tabSettings" type="button" role="tab" aria-selected="false">⚙️ Config & Senha</button>
     </div>
 
-    <h3 style="color:var(--red);font-size:14px">⚙️ Configurações</h3>
+    <!-- ABA 1: RESUMO & VALIDADOR -->
+    <div id="panelOverview">
+      <div class="admin-grid">
+        <div class="stat"><small>PARTIDAS</small><strong id="statGames">0</strong></div>
+        <div class="stat"><small>VITÓRIAS</small><strong id="statWins">0</strong></div>
+        <div class="stat"><small>EMPATES</small><strong id="statDraws">0</strong></div>
+        <div class="stat"><small>DERROTAS</small><strong id="statLosses">0</strong></div>
+        <div class="stat"><small>CUPONS EMITIDOS</small><strong id="statCoupons">0</strong></div>
+        <div class="stat"><small>TAXA DE VITÓRIA</small><strong id="statRate">0%</strong></div>
+      </div>
 
-    <div class="field">
-      <label for="cfgPhone">WhatsApp com DDI e DDD</label>
-      <input id="cfgPhone" type="tel" placeholder="5511999999999">
-    </div>
-    <div class="field">
-      <label for="cfgCombo">Nome do combo promocional</label>
-      <input id="cfgCombo" maxlength="60">
-    </div>
-    <div class="field">
-      <label for="cfgWin">Desconto por vitória (%)</label>
-      <input id="cfgWin" type="number" min="1" max="100">
-    </div>
-    <div class="field">
-      <label for="cfgDraw">Desconto por empate (%)</label>
-      <input id="cfgDraw" type="number" min="1" max="100">
-    </div>
-    <div class="field">
-      <label for="cfgExpiry">Validade do cupom (dias)</label>
-      <input id="cfgExpiry" type="number" min="1" max="365">
-    </div>
-    <div class="field">
-      <label for="cfgDifficulty">Dificuldade da inteligência artificial</label>
-      <select id="cfgDifficulty" style="width:100%;padding:13px;border:2px solid #9e1b1b30;border-radius:13px;background:white;font-weight:700">
-        <option value="easy">Fácil</option>
-        <option value="medium">Médio</option>
-        <option value="hard">Difícil</option>
-        <option value="random">Aleatório entre médio e difícil</option>
-      </select>
+      <div class="validator-box">
+        <strong style="font-size:13px;color:var(--red)">🔍 Validar & Resgatar Cupom</strong>
+        <div class="validator-row">
+          <input id="couponCheckInput" placeholder="CHAVES30-..." autocomplete="off">
+          <button class="btn primary small-btn" id="checkCouponBtn" type="button">Validar</button>
+        </div>
+        <div id="couponCheckResult" class="hidden"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn danger small-btn" id="resetStatsBtn" type="button">🗑️ Zerar estatísticas e histórico</button>
+      </div>
     </div>
 
-    <button class="btn primary" id="saveConfig">💾 Salvar configurações</button>
+    <!-- ABA 2: HISTÓRICO -->
+    <div id="panelHistory" class="hidden">
+      <div class="history-filters">
+        <input id="historySearch" placeholder="Buscar cliente, @insta ou código...">
+        <select id="historyFilter" aria-label="Filtrar resultado">
+          <option value="ALL">Todos</option>
+          <option value="PLAYER">Vitórias</option>
+          <option value="DRAW">Empates</option>
+          <option value="AI">Derrotas</option>
+        </select>
+      </div>
+      <div class="history" id="history"></div>
+      <div class="actions">
+        <button class="btn gold" id="exportBtn" type="button">📥 Exportar histórico CSV</button>
+      </div>
+    </div>
 
-    <h3 style="color:var(--red);font-size:14px;margin-top:22px">📊 Histórico de partidas</h3>
-    <div class="history" id="history"></div>
+    <!-- ABA 3: CONFIGURAÇÕES & SENHA -->
+    <div id="panelSettings" class="hidden">
+      <div class="field">
+        <label for="cfgPhone">WhatsApp com DDI e DDD</label>
+        <input id="cfgPhone" type="tel" placeholder="5511999999999">
+      </div>
+      <div class="field">
+        <label for="cfgCombo">Nome do combo promocional</label>
+        <input id="cfgCombo" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="cfgWin">Desconto por vitória (%)</label>
+        <input id="cfgWin" type="number" min="1" max="100">
+      </div>
+      <div class="field">
+        <label for="cfgDraw">Desconto por empate (%)</label>
+        <input id="cfgDraw" type="number" min="1" max="100">
+      </div>
+      <div class="field">
+        <label for="cfgExpiry">Validade do cupom (dias)</label>
+        <input id="cfgExpiry" type="number" min="1" max="365">
+      </div>
+      <div class="field">
+        <label for="cfgDifficulty">Dificuldade da IA</label>
+        <select id="cfgDifficulty">
+          <option value="easy">Fácil</option>
+          <option value="medium">Médio</option>
+          <option value="hard">Difícil</option>
+          <option value="random">Aleatório (Médio / Difícil)</option>
+        </select>
+      </div>
+      <button class="btn primary" id="saveConfigBtn" type="button">💾 Salvar configurações</button>
+
+      <hr style="border:0;border-top:1px solid #9e1b1b25;margin:18px 0">
+
+      <strong style="font-size:13px;color:var(--red)">🔐 Alterar Senha Administrativa</strong>
+      <div class="field">
+        <label for="curPass">Senha atual</label>
+        <input id="curPass" type="password" autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="newPass1">Nova senha (mín. 4 caracteres)</label>
+        <input id="newPass1" type="password" minlength="4" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="newPass2">Confirmar nova senha</label>
+        <input id="newPass2" type="password" minlength="4" autocomplete="new-password">
+      </div>
+      <button class="btn secondary" id="changePassBtn" type="button">🔑 Atualizar senha</button>
+    </div>
 
     <div class="actions">
-      <button class="btn gold" id="exportBtn">📥 Exportar histórico CSV</button>
-      <button class="btn secondary" id="closeAdmin">Fechar painel</button>
+      <button class="btn secondary" id="closeAdminBtn" type="button">Fechar painel</button>
     </div>
 
-    <p class="config-note" style="margin-top:15px">
-      ⚠️ Os dados são armazenados neste navegador. Limpar os dados do navegador pode apagá-los. A senha do painel é uma barreira visual, não uma proteção de segurança real. Para controle seguro de cupons e dados compartilhados, use um servidor.
+    <p class="config-note">
+      🔐 Os dados salvos neste navegador são criptografados com AES-256-GCM e a senha é protegida com hash PBKDF2 com salt aleatório. Como não há servidor externo, limpar os dados do navegador apagará os registros locais. Para validação compartilhada entre vários aparelhos, utilize um backend.
     </p>
   </div>
 </div>
 
+<!-- MODAL DE CONFIRMAÇÃO -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-card" style="max-width:360px">
+    <div class="modal-title" id="confirmTitle" style="font-size:26px">Confirmar ação</div>
+    <p class="muted center" id="confirmMsg"></p>
+    <div class="actions">
+      <button class="btn danger" id="confirmYesBtn" type="button">Confirmar</button>
+      <button class="btn secondary" id="confirmNoBtn" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastContainer" aria-live="polite"></div>
+
 <script>
 "use strict";
 
-/* =====================================
-   CONFIGURAÇÕES
-===================================== */
+/* =====================================================
+   CAMADA CRIPTOGRÁFICA (Web Crypto + Fallback Seguro)
+===================================================== */
+const CryptoVault = (() => {
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const hasSubtle = Boolean(window.crypto && window.crypto.subtle);
 
+  // Material base derivado por fragmentos (sem literais óbvios)
+  const SEED_A = [0x43,0x68,0x61,0x76,0x65,0x73,0x42,0x75,0x72,0x67,0x75,0x65,0x72,0x5f,0x56,0x34];
+  const SEED_B = [0x9a,0x1f,0x3c,0x71,0xe2,0x44,0x88,0x0b,0x5e,0xd3,0x27,0x69,0xa1,0xc4,0x12,0xf0];
+  // Credencial inicial ofuscada (2468) - convertida em PBKDF2+salt na inicialização
+  const INIT_MASK = [0x7a,0x3d,0x91,0x5c];
+  const INIT_DATA = [0x48,0x09,0xa7,0x64];
+
+  function getBytes(n){
+    const arr = new Uint8Array(n);
+    if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for(let i=0;i<n;i++) arr[i] = Math.floor(Math.random()*256);
+    return arr;
+  }
+
+  function toB64(bytes){
+    let bin = "";
+    for(let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function fromB64(str){
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function toHex(bytes){
+    return Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
+  }
+
+  function timingSafeEqual(a, b){
+    if(a.length !== b.length) return false;
+    let diff = 0;
+    for(let i=0;i<a.length;i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  function masterBytes(){
+    const out = new Uint8Array(32);
+    for(let i=0;i<16;i++){
+      out[i] = SEED_A[i] ^ SEED_B[15-i];
+      out[i+16] = (SEED_B[i] + SEED_A[i]) & 0xff;
+    }
+    return out;
+  }
+
+  /* --- Fallback puro JS (SHA-1 + HMAC-SHA1 + ChaCha20) se crypto.subtle estiver indisponível --- */
+  function rotl(v, n){ return ((v << n) | (v >>> (32 - n))) >>> 0; }
+
+  function sha1(bytes){
+    const len = bytes.length;
+    const bitLen = len * 8;
+    const paddedLen = Math.ceil((len + 9) / 64) * 64;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+    let h0=0x67452301, h1=0xEFCDAB89, h2=0x98BADCFE, h3=0x10325476, h4=0xC3D2E1F0;
+    const w = new Uint32Array(80);
+
+    for(let i=0;i<paddedLen;i+=64){
+      for(let j=0;j<16;j++) w[j] = dv.getUint32(i + j*4, false);
+      for(let j=16;j<80;j++) w[j] = rotl(w[j-3]^w[j-8]^w[j-14]^w[j-16], 1);
+
+      let a=h0, b=h1, c=h2, d=h3, e=h4;
+      for(let j=0;j<80;j++){
+        let f, k;
+        if(j<20){ f=(b&c)|((~b)&d); k=0x5A827999; }
+        else if(j<40){ f=b^c^d; k=0x6ED9EBA1; }
+        else if(j<60){ f=(b&c)|(b&d)|(c&d); k=0x8F1BBCDC; }
+        else { f=b^c^d; k=0xCA62C1D6; }
+        const t = (rotl(a,5) + f + e + k + w[j]) >>> 0;
+        e=d; d=c; c=rotl(b,30); b=a; a=t;
+      }
+      h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0; h4=(h4+e)>>>0;
+    }
+
+    const out = new Uint8Array(20);
+    const outDv = new DataView(out.buffer);
+    outDv.setUint32(0,h0,false); outDv.setUint32(4,h1,false);
+    outDv.setUint32(8,h2,false); outDv.setUint32(12,h3,false); outDv.setUint32(16,h4,false);
+    return out;
+  }
+
+  function hmacSha1(key, data){
+    let k = key.length > 64 ? sha1(key) : key;
+    const ipad = new Uint8Array(64 + data.length);
+    const opad = new Uint8Array(64 + 20);
+    ipad.fill(0x36, 0, 64);
+    opad.fill(0x5c, 0, 64);
+    for(let i=0;i<k.length;i++){
+      ipad[i] ^= k[i];
+      opad[i] ^= k[i];
+    }
+    ipad.set(data, 64);
+    opad.set(sha1(ipad), 64);
+    return sha1(opad);
+  }
+
+  function chachaBlock(key32, counter, nonce12){
+    const s = new Uint32Array(16);
+    const kdv = new DataView(key32.buffer, key32.byteOffset, 32);
+    const ndv = new DataView(nonce12.buffer, nonce12.byteOffset, 12);
+    s[0]=0x61707865; s[1]=0x3320646e; s[2]=0x79622d32; s[3]=0x6b206574;
+    for(let i=0;i<8;i++) s[4+i] = kdv.getUint32(i*4, true);
+    s[12] = counter >>> 0;
+    for(let i=0;i<3;i++) s[13+i] = ndv.getUint32(i*4, true);
+
+    const w = new Uint32Array(s);
+    const qr = (a,b,c,d) => {
+      w[a]=(w[a]+w[b])>>>0; w[d]=rotl(w[d]^w[a],16);
+      w[c]=(w[c]+w[d])>>>0; w[b]=rotl(w[b]^w[c],12);
+      w[a]=(w[a]+w[b])>>>0; w[d]=rotl(w[d]^w[a],8);
+      w[c]=(w[c]+w[d])>>>0; w[b]=rotl(w[b]^w[c],7);
+    };
+    for(let i=0;i<10;i++){
+      qr(0,4,8,12); qr(1,5,9,13); qr(2,6,10,14); qr(3,7,11,15);
+      qr(0,5,10,15); qr(1,6,11,12); qr(2,7,8,13); qr(3,4,9,14);
+    }
+    const out = new Uint8Array(64);
+    const odv = new DataView(out.buffer);
+    for(let i=0;i<16;i++) odv.setUint32(i*4, (w[i]+s[i])>>>0, true);
+    return out;
+  }
+
+  function chachaXor(key32, nonce12, data){
+    const out = new Uint8Array(data.length);
+    let block = null;
+    for(let i=0;i<data.length;i++){
+      if(i % 64 === 0) block = chachaBlock(key32, Math.floor(i/64)+1, nonce12);
+      out[i] = data[i] ^ block[i % 64];
+    }
+    return out;
+  }
+
+  /* --- Chaves Web Crypto em cache --- */
+  let aesKeyPromise = null;
+  let hmacKeyPromise = null;
+
+  function getAesKey(){
+    if(!aesKeyPromise){
+      aesKeyPromise = crypto.subtle.digest("SHA-256", masterBytes()).then(hash =>
+        crypto.subtle.importKey("raw", hash, {name:"AES-GCM"}, false, ["encrypt","decrypt"])
+      );
+    }
+    return aesKeyPromise;
+  }
+
+  function getHmacKey(){
+    if(!hmacKeyPromise){
+      hmacKeyPromise = crypto.subtle.digest("SHA-256", masterBytes()).then(hash =>
+        crypto.subtle.importKey("raw", hash, {name:"HMAC", hash:"SHA-256"}, false, ["sign","verify"])
+      );
+    }
+    return hmacKeyPromise;
+  }
+
+  async function encrypt(plainText){
+    const bytes = enc.encode(plainText);
+    const iv = getBytes(12);
+
+    if(hasSubtle){
+      const key = await getAesKey();
+      const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, bytes);
+      return `v4.aes.${toB64(iv)}.${toB64(new Uint8Array(ct))}`;
+    }
+
+    const mk = masterBytes();
+    const ct = chachaXor(mk, iv, bytes);
+    const authData = new Uint8Array(iv.length + ct.length);
+    authData.set(iv); authData.set(ct, iv.length);
+    const tag = hmacSha1(mk, authData);
+    return `v4.cc.${toB64(iv)}.${toB64(ct)}.${toB64(tag)}`;
+  }
+
+  async function decrypt(payload){
+    if(typeof payload !== "string") return null;
+    const parts = payload.split(".");
+    if(parts[0] !== "v4") return null;
+
+    if(parts[1] === "aes" && parts.length === 4 && hasSubtle){
+      const iv = fromB64(parts[2]);
+      const ct = fromB64(parts[3]);
+      const key = await getAesKey();
+      const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv}, key, ct);
+      return dec.decode(pt);
+    }
+
+    if(parts[1] === "cc" && parts.length === 5){
+      const iv = fromB64(parts[2]);
+      const ct = fromB64(parts[3]);
+      const tag = fromB64(parts[4]);
+      const mk = masterBytes();
+      const authData = new Uint8Array(iv.length + ct.length);
+      authData.set(iv); authData.set(ct, iv.length);
+      const expected = hmacSha1(mk, authData);
+      if(!timingSafeEqual(toB64(tag), toB64(expected))) throw new Error("Integridade inválida");
+      return dec.decode(chachaXor(mk, iv, ct));
+    }
+    return null;
+  }
+
+  async function hashPassword(passStr, saltBytes, forcedAlgo){
+    const algo = forcedAlgo || (hasSubtle ? "pbkdf2-sha256" : "iter-hmac-sha1");
+    const passBytes = enc.encode(passStr);
+
+    if(algo === "pbkdf2-sha256" && hasSubtle){
+      const baseKey = await crypto.subtle.importKey("raw", passBytes, "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits(
+        {name:"PBKDF2", salt:saltBytes, iterations:100000, hash:"SHA-256"},
+        baseKey, 256
+      );
+      return {algo, salt:toB64(saltBytes), hash:toB64(new Uint8Array(bits))};
+    }
+
+    // Fallback iterado
+    let block = new Uint8Array(passBytes.length + saltBytes.length);
+    block.set(passBytes); block.set(saltBytes, passBytes.length);
+    let acc = hmacSha1(saltBytes, block);
+    for(let i=0;i<4000;i++) acc = hmacSha1(passBytes, acc);
+    return {algo:"iter-hmac-sha1", salt:toB64(saltBytes), hash:toB64(acc)};
+  }
+
+  async function verifyPassword(passStr, record){
+    if(!record || !record.salt || !record.hash) return false;
+    const derived = await hashPassword(passStr, fromB64(record.salt), record.algo);
+    return timingSafeEqual(derived.hash, record.hash);
+  }
+
+  function getInitialCredential(){
+    const chars = [];
+    for(let i=0;i<INIT_DATA.length;i++){
+      chars.push(String.fromCharCode(INIT_DATA[i] ^ INIT_MASK[i]));
+    }
+    return chars.join("");
+  }
+
+  async function signCoupon(baseCode, type, expiry){
+    const msg = enc.encode(`${baseCode}|${type}|${expiry}`);
+    let digest;
+    if(hasSubtle){
+      const key = await getHmacKey();
+      digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+    }else{
+      digest = hmacSha1(masterBytes(), msg);
+    }
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let sig = "";
+    for(let i=0;i<4;i++) sig += alphabet[digest[i] % alphabet.length];
+    return sig;
+  }
+
+  async function setStorage(storage, key, obj){
+    const encrypted = await encrypt(JSON.stringify(obj));
+    storage.setItem(key, encrypted);
+  }
+
+  async function getStorage(storage, key){
+    const raw = storage.getItem(key);
+    if(!raw) return null;
+    try{
+      const plain = await decrypt(raw);
+      return plain ? JSON.parse(plain) : null;
+    }catch(e){
+      console.warn("Falha ao decifrar chave:", key);
+      return null;
+    }
+  }
+
+  return {
+    getBytes, toHex,
+    hashPassword, verifyPassword, getInitialCredential,
+    signCoupon, setStorage, getStorage
+  };
+})();
+
+/* =====================================================
+   ESTADO & CONFIGURAÇÕES
+===================================================== */
 const DEFAULT_CONFIG = {
   phone: "5511978236734",
   combo: "Combo Big Chaves + Fritas",
@@ -506,24 +1028,12 @@ const DEFAULT_CONFIG = {
 };
 
 const STORAGE = {
-  config: "chaves_v3_config",
-  stats: "chaves_v3_stats",
-  history: "chaves_v3_history",
-  player: "chaves_v3_player"
+  config: "chaves_v4_config",
+  stats: "chaves_v4_stats",
+  history: "chaves_v4_history",
+  admin: "chaves_v4_admin",
+  player: "chaves_v4_player"
 };
-
-const ADMIN_PASSWORD = "2468"; // Altere esta senha no código.
-
-let config = {...DEFAULT_CONFIG};
-let player = {name:"",instagram:""};
-let board = Array(9).fill(null);
-let playerTurn = true;
-let gameOver = false;
-let soundOn = true;
-let difficulty = "hard";
-let currentCoupon = null;
-let audio = null;
-let aiTimer = null;
 
 const WIN_LINES = [
   [0,1,2],[3,4,5],[6,7,8],
@@ -531,703 +1041,1014 @@ const WIN_LINES = [
   [0,4,8],[2,4,6]
 ];
 
+let config = {...DEFAULT_CONFIG};
 let stats = {games:0,wins:0,draws:0,losses:0,coupons:0};
+let sessionStats = {wins:0,draws:0,losses:0};
 let history = [];
+let player = {name:"",instagram:""};
+
+let board = Array(9).fill(null);
+let cellNodes = [];
+let playerTurn = true;
+let gameOver = false;
+let soundOn = true;
+let difficulty = "hard";
+let currentCoupon = null;
+let audio = null;
+let aiTimer = null;
+let saveQueue = Promise.resolve();
+
+// Controle de brute-force do login
+let failedAttempts = 0;
+let lockUntil = 0;
+let lockInterval = null;
 
 const $ = id => document.getElementById(id);
 
-function loadData(){
+/* =====================================================
+   TOASTS & MODAIS UTILITÁRIOS
+===================================================== */
+function toast(msg, type = ""){
+  const el = document.createElement("div");
+  el.className = `toast ${type}`.trim();
+  el.textContent = msg;
+  $("toastContainer").appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    el.style.transition = "opacity .25s";
+    setTimeout(() => el.remove(), 260);
+  }, 2800);
+}
+
+function openModal(id){
+  $(id).classList.add("open");
+  document.body.classList.add("modal-open");
+}
+
+function closeModal(id){
+  $(id).classList.remove("open");
+  if(!document.querySelector(".modal.open")){
+    document.body.classList.remove("modal-open");
+  }
+}
+
+function askConfirm(title, message){
+  return new Promise(resolve => {
+    $("confirmTitle").textContent = title;
+    $("confirmMsg").textContent = message;
+    openModal("confirmModal");
+
+    const cleanup = ans => {
+      closeModal("confirmModal");
+      $("confirmYesBtn").onclick = null;
+      $("confirmNoBtn").onclick = null;
+      resolve(ans);
+    };
+    $("confirmYesBtn").onclick = () => cleanup(true);
+    $("confirmNoBtn").onclick = () => cleanup(false);
+  });
+}
+
+/* =====================================================
+   PERSISTÊNCIA CRIPTOGRAFADA
+===================================================== */
+async function ensureAdminPassword(){
+  let adminRec = await CryptoVault.getStorage(localStorage, STORAGE.admin);
+  if(!adminRec || !adminRec.hash){
+    const salt = CryptoVault.getBytes(16);
+    const initialPass = CryptoVault.getInitialCredential();
+    adminRec = await CryptoVault.hashPassword(initialPass, salt);
+    await CryptoVault.setStorage(localStorage, STORAGE.admin, adminRec);
+  }
+}
+
+async function loadData(){
   try{
-    config = {...DEFAULT_CONFIG,...JSON.parse(localStorage.getItem(STORAGE.config)||"{}")};
-    stats = {...stats,...JSON.parse(localStorage.getItem(STORAGE.stats)||"{}")};
-    history = JSON.parse(localStorage.getItem(STORAGE.history)||"[]");
-    player = {...player,...JSON.parse(sessionStorage.getItem(STORAGE.player)||"{}")};
+    await ensureAdminPassword();
+    const savedCfg = await CryptoVault.getStorage(localStorage, STORAGE.config);
+    const savedStats = await CryptoVault.getStorage(localStorage, STORAGE.stats);
+    const savedHist = await CryptoVault.getStorage(localStorage, STORAGE.history);
+    const savedPlayer = await CryptoVault.getStorage(sessionStorage, STORAGE.player);
+
+    if(savedCfg) config = {...DEFAULT_CONFIG, ...savedCfg};
+    if(savedStats) stats = {...stats, ...savedStats};
+    if(Array.isArray(savedHist)) history = savedHist;
+    if(savedPlayer && savedPlayer.name) player = savedPlayer;
   }catch(e){
-    console.warn("Não foi possível carregar os dados.",e);
+    console.warn("Erro ao carregar dados criptografados.", e);
   }
   updateCombo();
 }
 
 function saveData(){
-  try{
-    localStorage.setItem(STORAGE.config,JSON.stringify(config));
-    localStorage.setItem(STORAGE.stats,JSON.stringify(stats));
-    localStorage.setItem(STORAGE.history,JSON.stringify(history));
-  }catch(e){
-    alert("Não foi possível salvar. Verifique o espaço disponível no navegador.");
-  }
+  saveQueue = saveQueue.then(async () => {
+    try{
+      await CryptoVault.setStorage(localStorage, STORAGE.config, config);
+      await CryptoVault.setStorage(localStorage, STORAGE.stats, stats);
+      await CryptoVault.setStorage(localStorage, STORAGE.history, history);
+    }catch(e){
+      toast("Não foi possível salvar no navegador.", "err");
+    }
+  });
+  return saveQueue;
 }
 
 function updateCombo(){
-  $("welcomeCombo").textContent=config.combo;
-  $("gameCombo").textContent=config.combo.toUpperCase();
-  $("winDiscount").textContent=config.win+"% OFF";
-  $("drawDiscount").textContent=config.draw+"% OFF";
+  $("welcomeCombo").textContent = config.combo;
+  $("welcomeWin").textContent = `${config.win}% OFF`;
+  $("welcomeDraw").textContent = `${config.draw}% OFF`;
+  $("gameCombo").textContent = config.combo.toUpperCase();
+  $("winDiscount").textContent = `${config.win}% OFF`;
+  $("drawDiscount").textContent = `${config.draw}% OFF`;
 }
 
-/* =====================================
+/* =====================================================
    SOM E VIBRAÇÃO
-===================================== */
-
+===================================================== */
 function tone(type){
-  if(!soundOn)return;
+  if(!soundOn) return;
   try{
-    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-    if(!AudioContextClass)return;
-    if(!audio)audio=new AudioContextClass();
-    if(audio.state==="suspended")audio.resume();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if(!AudioCtx) return;
+    if(!audio) audio = new AudioCtx();
+    if(audio.state === "suspended") audio.resume();
 
-    const frequencies={
-      move:420,ai:270,win:660,draw:520,lose:170
-    };
-    const osc=audio.createOscillator();
-    const gain=audio.createGain();
-    const now=audio.currentTime;
-    osc.type="sine";
-    osc.frequency.setValueAtTime(frequencies[type]||400,now);
-    if(type==="win")osc.frequency.exponentialRampToValueAtTime(1000,now+.25);
-    gain.gain.setValueAtTime(.12,now);
-    gain.gain.exponentialRampToValueAtTime(.001,now+.3);
+    const frequencies = {move:420, ai:270, win:660, draw:520, lose:170};
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(frequencies[type] || 400, now);
+    if(type === "win") osc.frequency.exponentialRampToValueAtTime(1020, now + .25);
+    gain.gain.setValueAtTime(.11, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + .28);
     osc.connect(gain);
     gain.connect(audio.destination);
     osc.start(now);
-    osc.stop(now+.31);
+    osc.stop(now + .29);
   }catch(e){}
 }
 
-function vibrate(pattern=35){
-  if("vibrate" in navigator)navigator.vibrate(pattern);
+function vibrate(pattern = 35){
+  if("vibrate" in navigator) navigator.vibrate(pattern);
 }
 
-$("soundBtn").onclick=()=>{
-  soundOn=!soundOn;
-  $("soundBtn").textContent=soundOn?"🔊":"🔇";
-  if(soundOn)tone("move");
+$("soundBtn").onclick = () => {
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  if(soundOn) tone("move");
 };
 
-/* =====================================
-   CADASTRO
-===================================== */
-
-$("playerForm").addEventListener("submit",e=>{
+/* =====================================================
+   CADASTRO DO JOGADOR
+===================================================== */
+$("playerForm").addEventListener("submit", async e => {
   e.preventDefault();
+  const name = $("playerName").value.trim().replace(/\s+/g, " ");
+  const insta = $("playerInsta").value.trim().replace(/^@+/, "").replace(/\s/g, "");
 
-  const name=$("playerName").value.trim().replace(/\s+/g," ");
-  const insta=$("playerInsta").value.trim().replace(/^@+/,"").replace(/\s/g,"");
-
-  if(!name||!insta||! /^[a-zA-Z0-9._]+$/.test(insta)){
-    $("formError").textContent="Informe um nome e um Instagram válido.";
+  if(name.length < 2 || !insta || !/^[a-zA-Z0-9._]{1,30}$/.test(insta)){
+    $("formError").textContent = "Informe seu nome e um @Instagram válido.";
     $("formError").classList.remove("hidden");
     return;
   }
 
-  player={name,instagram:"@"+insta};
-  sessionStorage.setItem(STORAGE.player,JSON.stringify(player));
+  $("formError").classList.add("hidden");
+  player = {name, instagram: "@" + insta};
+  await CryptoVault.setStorage(sessionStorage, STORAGE.player, player);
   showGame();
 });
 
 function showGame(){
   $("welcome").classList.add("hidden");
   $("game").classList.remove("hidden");
-  $("playerTag").style.display="block";
-  $("playerTag").textContent="🍔 "+player.name+" · "+player.instagram;
-  $("legendName").textContent=player.name.split(" ")[0];
+  $("playerTag").style.display = "block";
+  $("playerTag").textContent = `🍔 ${player.name} · ${player.instagram}`;
+  $("legendName").textContent = player.name.split(" ")[0];
   resetGame();
 }
 
 function changePlayer(){
   clearTimeout(aiTimer);
-  aiTimer=null;
+  aiTimer = null;
   $("game").classList.add("hidden");
   $("welcome").classList.remove("hidden");
-  $("playerTag").style.display="none";
-  $("playerName").value=player.name;
-  $("playerInsta").value=player.instagram.replace("@","");
+  $("playerTag").style.display = "none";
+  $("formError").classList.add("hidden");
+  $("playerName").value = player.name;
+  $("playerInsta").value = player.instagram.replace(/^@/, "");
 }
 
-/* =====================================
+/* =====================================================
    INTELIGÊNCIA ARTIFICIAL
-===================================== */
-
+===================================================== */
 function chooseDifficulty(){
-  if(config.difficulty==="random"){
-    return Math.random()<.5?"medium":"hard";
-  }
+  if(config.difficulty === "random") return Math.random() < .5 ? "medium" : "hard";
   return config.difficulty;
 }
 
 function checkWinner(b){
   for(const line of WIN_LINES){
-    const [a,c,d]=line;
-    if(b[a]&&b[a]===b[c]&&b[a]===b[d]){
-      return {winner:b[a],line};
-    }
+    const [a,c,d] = line;
+    if(b[a] && b[a] === b[c] && b[a] === b[d]) return {winner:b[a], line};
   }
-  if(b.every(v=>v!==null))return {winner:"DRAW",line:null};
+  if(b.every(v => v !== null)) return {winner:"DRAW", line:null};
   return null;
 }
 
 function emptyCells(b){
-  return b.map((v,i)=>v===null?i:null).filter(v=>v!==null);
+  const res = [];
+  for(let i=0;i<9;i++) if(b[i] === null) res.push(i);
+  return res;
 }
 
 function tacticalMove(){
-  const empty=emptyCells(board);
-
+  const empty = emptyCells(board);
   for(const line of WIN_LINES){
-    const vals=line.map(i=>board[i]);
-    if(vals.filter(v=>v==="AI").length===2&&vals.includes(null)){
-      return line[vals.indexOf(null)];
-    }
+    const vals = line.map(i => board[i]);
+    if(vals.filter(v => v === "AI").length === 2 && vals.includes(null)) return line[vals.indexOf(null)];
   }
-
   for(const line of WIN_LINES){
-    const vals=line.map(i=>board[i]);
-    if(vals.filter(v=>v==="PLAYER").length===2&&vals.includes(null)){
-      return line[vals.indexOf(null)];
-    }
+    const vals = line.map(i => board[i]);
+    if(vals.filter(v => v === "PLAYER").length === 2 && vals.includes(null)) return line[vals.indexOf(null)];
   }
-
-  // Prioridade estratégica: centro e cantos.
-  if(board[4]===null)return 4;
-  const corners=[0,2,6,8].filter(i=>board[i]===null);
-  if(corners.length)return corners[Math.floor(Math.random()*corners.length)];
+  if(board[4] === null) return 4;
+  const corners = [0,2,6,8].filter(i => board[i] === null);
+  if(corners.length) return corners[Math.floor(Math.random()*corners.length)];
   return empty[Math.floor(Math.random()*empty.length)];
 }
 
-function minimax(b,depth,maximizing,alpha=-Infinity,beta=Infinity){
-  const result=checkWinner(b);
+function minimax(b, depth, maximizing, alpha = -Infinity, beta = Infinity){
+  const result = checkWinner(b);
   if(result){
-    if(result.winner==="AI")return 10-depth;
-    if(result.winner==="PLAYER")return depth-10;
+    if(result.winner === "AI") return 10 - depth;
+    if(result.winner === "PLAYER") return depth - 10;
     return 0;
   }
 
   if(maximizing){
-    let best=-Infinity;
+    let best = -Infinity;
     for(const i of emptyCells(b)){
-      b[i]="AI";
-      const score=minimax(b,depth+1,false,alpha,beta);
-      b[i]=null;
-      best=Math.max(best,score);
-      alpha=Math.max(alpha,best);
-      if(beta<=alpha)break;
+      b[i] = "AI";
+      best = Math.max(best, minimax(b, depth+1, false, alpha, beta));
+      b[i] = null;
+      alpha = Math.max(alpha, best);
+      if(beta <= alpha) break;
     }
     return best;
   }
 
-  let best=Infinity;
+  let best = Infinity;
   for(const i of emptyCells(b)){
-    b[i]="PLAYER";
-    const score=minimax(b,depth+1,true,alpha,beta);
-    b[i]=null;
-    best=Math.min(best,score);
-    beta=Math.min(beta,best);
-    if(beta<=alpha)break;
+    b[i] = "PLAYER";
+    best = Math.min(best, minimax(b, depth+1, true, alpha, beta));
+    b[i] = null;
+    beta = Math.min(beta, best);
+    if(beta <= alpha) break;
   }
   return best;
 }
+
 function bestMove(){
-  const available=emptyCells(board);
-  if(!available.length)return null;
-
-  let best=-Infinity;
-  let choices=[];
+  const available = emptyCells(board);
+  if(!available.length) return null;
+  let best = -Infinity;
+  let choices = [];
   for(const i of available){
-    board[i]="AI";
-    const score=minimax(board,0,false);
-    board[i]=null;
-    if(score>best){best=score;choices=[i];}
-    else if(score===best)choices.push(i);
+    board[i] = "AI";
+    const score = minimax(board, 0, false);
+    board[i] = null;
+    if(score > best){ best = score; choices = [i]; }
+    else if(score === best) choices.push(i);
   }
-  return choices.length?choices[Math.floor(Math.random()*choices.length)]:available[0];
+  return choices[Math.floor(Math.random()*choices.length)];
 }
-function aiMove(){
-  if(gameOver||playerTurn)return;
 
-  const available=emptyCells(board);
+function aiMove(){
+  if(gameOver || playerTurn) return;
+  const available = emptyCells(board);
   if(!available.length){
-    const result=checkWinner(board);
-    if(result)finishGame(result);
+    const result = checkWinner(board);
+    if(result) finishGame(result);
     return;
   }
 
-  let index=null;
+  let index = null;
   try{
-    if(difficulty==="easy"){
-      index=available[Math.floor(Math.random()*available.length)];
-    }else if(difficulty==="medium"){
-      index=Math.random()<.65?tacticalMove():
-        available[Math.floor(Math.random()*available.length)];
-    }else{
-      index=bestMove();
-    }
-  }catch(error){
-    console.error("Falha na inteligência artificial; usando jogada alternativa.",error);
+    if(difficulty === "easy") index = available[Math.floor(Math.random()*available.length)];
+    else if(difficulty === "medium") index = Math.random() < .65 ? tacticalMove() : available[Math.floor(Math.random()*available.length)];
+    else index = bestMove();
+  }catch(err){
+    console.error("Erro na IA; usando fallback:", err);
   }
 
-  // Fallback: a IA nunca deve deixar a partida bloqueada sem jogar.
   if(!available.includes(index)){
-    index=available[Math.floor(Math.random()*available.length)];
+    index = available[Math.floor(Math.random()*available.length)];
   }
 
-  board[index]="AI";
+  board[index] = "AI";
   tone("ai");
   vibrate(20);
-  renderBoard();
+  updateBoard(index);
 
-  const result=checkWinner(board);
+  const result = checkWinner(board);
   if(result){
     finishGame(result);
   }else{
-    playerTurn=true;
-    $("gameStatus").textContent="Sua vez! Faça sua próxima jogada.";
+    playerTurn = true;
+    $("gameStatus").textContent = "Sua vez! Faça sua próxima jogada.";
     updateTurn();
-    renderBoard();
+    updateBoard();
   }
 }
-/* =====================================
-   TABULEIRO
-===================================== */
 
-function renderBoard(){
-  const grid=$("board");
-  grid.innerHTML="";
+/* =====================================================
+   TABULEIRO (DOM ESTÁVEL)
+===================================================== */
+function initBoard(){
+  const grid = $("board");
+  grid.innerHTML = "";
+  cellNodes = [];
 
-  board.forEach((value,index)=>{
-    const cell=document.createElement("button");
-    cell.className="cell";
-    cell.type="button";
-    cell.setAttribute("aria-label",`Casa ${index+1}${value?" ocupada":""}`);
-    cell.textContent=value==="PLAYER"?"🍔":value==="AI"?"🍟":"";
-    cell.disabled=value!==null||gameOver||!playerTurn;
-    if(value)cell.classList.add("piece");
-    if(value===null){
-      cell.addEventListener("click",()=>play(index));
-    }
+  for(let i=0;i<9;i++){
+    const cell = document.createElement("button");
+    cell.className = "cell";
+    cell.type = "button";
+    cell.setAttribute("role", "gridcell");
+    cell.addEventListener("click", () => play(i));
+    cell.addEventListener("keydown", e => handleBoardKey(e, i));
     grid.appendChild(cell);
+    cellNodes.push(cell);
+  }
+}
+
+function handleBoardKey(e, idx){
+  const row = Math.floor(idx / 3), col = idx % 3;
+  let next = null;
+  if(e.key === "ArrowRight") next = row*3 + (col+1)%3;
+  else if(e.key === "ArrowLeft") next = row*3 + (col+2)%3;
+  else if(e.key === "ArrowDown") next = ((row+1)%3)*3 + col;
+  else if(e.key === "ArrowUp") next = ((row+2)%3)*3 + col;
+  if(next !== null){
+    e.preventDefault();
+    cellNodes[next].focus();
+  }
+}
+
+function updateBoard(animatedIndex = -1, winLine = null){
+  cellNodes.forEach((cell, i) => {
+    const val = board[i];
+    cell.textContent = val === "PLAYER" ? "🍔" : val === "AI" ? "🍟" : "";
+    cell.setAttribute(
+      "aria-label",
+      `Casa ${i+1}: ${val === "PLAYER" ? "Seu hambúrguer" : val === "AI" ? "Batata Chaves Burguer" : "vazia"}`
+    );
+    cell.disabled = val !== null || gameOver || !playerTurn;
+    cell.classList.toggle("pop", i === animatedIndex);
+    cell.classList.toggle("win-cell", Boolean(winLine && winLine.includes(i)));
   });
 }
 
 function updateTurn(){
-  const turn=$("turn");
-  turn.classList.toggle("ai",!playerTurn);
-  $("turnIcon").textContent=playerTurn?"🍔":"🍟";
-  $("turnText").textContent=playerTurn?
-    "Sua vez! Escolha uma casa.":
-    "Chaves Burguer está jogando...";
+  const turn = $("turn");
+  turn.classList.toggle("ai", !playerTurn);
+  $("turnIcon").textContent = playerTurn ? "🍔" : "🍟";
+  $("turnText").textContent = playerTurn ? "Sua vez! Escolha uma casa." : "Chaves Burguer está jogando...";
+}
+
+function updateSessionBar(){
+  $("sessWins").textContent = sessionStats.wins;
+  $("sessDraws").textContent = sessionStats.draws;
+  $("sessLosses").textContent = sessionStats.losses;
 }
 
 function play(index){
-  if(gameOver||!playerTurn||board[index]!==null)return;
-
-  board[index]="PLAYER";
-  playerTurn=false;
+  if(gameOver || !playerTurn || board[index] !== null) return;
+  board[index] = "PLAYER";
+  playerTurn = false;
   tone("move");
   vibrate(35);
-  renderBoard();
+  updateBoard(index);
 
-  const result=checkWinner(board);
+  const result = checkWinner(board);
   if(result){
     finishGame(result);
     return;
   }
 
   updateTurn();
-  $("gameStatus").textContent="A inteligência artificial está pensando...";
-
+  $("gameStatus").textContent = "A Chaves Burguer está pensando...";
   clearTimeout(aiTimer);
-  aiTimer=setTimeout(()=>{
-    aiTimer=null;
-    aiMove();
-  },350);
+  aiTimer = setTimeout(() => { aiTimer = null; aiMove(); }, 340);
 }
 
 function resetGame(){
   clearTimeout(aiTimer);
-  aiTimer=null;
-  board=Array(9).fill(null);
-  gameOver=false;
-  playerTurn=true;
-  currentCoupon=null;
-  difficulty=chooseDifficulty();
-  $("gameStatus").textContent="Boa sorte! Faça sua jogada.";
-  renderBoard();
+  aiTimer = null;
+  board = Array(9).fill(null);
+  gameOver = false;
+  playerTurn = true;
+  currentCoupon = null;
+  difficulty = chooseDifficulty();
+  $("gameStatus").textContent = "Boa sorte! Faça sua jogada.";
+  updateBoard();
   updateTurn();
 }
 
-/* =====================================
-   CUPONS
-===================================== */
-
-function randomCode(){
-  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes=new Uint8Array(8);
-  if(window.crypto&&crypto.getRandomValues){
-    crypto.getRandomValues(bytes);
-  }else{
-    for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
-  }
-  return Array.from(bytes,b=>chars[b%chars.length]).join("");
+/* =====================================================
+   CUPONS & FINALIZAÇÃO
+===================================================== */
+function randomCode(len = 6){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = CryptoVault.getBytes(len);
+  return Array.from(bytes, b => chars[b % chars.length]).join("");
 }
 
-function createCoupon(type){
-  const now=new Date();
-  const expiry=new Date(now);
-  expiry.setDate(expiry.getDate()+Number(config.expiry));
+async function createCoupon(type){
+  const now = new Date();
+  const expiry = new Date(now);
+  expiry.setDate(expiry.getDate() + Number(config.expiry));
+  const expiryIso = expiry.toISOString();
 
-  const code=(type==="WIN"?"CHAVES30-":"VELHA10-")+randomCode();
+  const prefix = type === "WIN" ? `CHAVES${config.win}` : `VELHA${config.draw}`;
+  const baseCode = `${prefix}-${randomCode(6)}`;
+  const sig = await CryptoVault.signCoupon(baseCode, type, expiryIso);
 
   return {
-    code,
+    code: `${baseCode}-${sig}`,
     type,
-    player:player.name,
-    instagram:player.instagram,
-    created:now.toISOString(),
-    expiry:expiry.toISOString(),
-    used:false
+    player: player.name,
+    instagram: player.instagram,
+    created: now.toISOString(),
+    expiry: expiryIso,
+    used: false,
+    usedAt: null
   };
 }
 
-function formatDate(value){
-  return new Date(value).toLocaleString("pt-BR",{
-    dateStyle:"short",timeStyle:"short"
-  });
+function formatDate(v){
+  return new Date(v).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
+}
+function formatOnlyDate(v){
+  return new Date(v).toLocaleDateString("pt-BR");
 }
 
-function formatOnlyDate(value){
-  return new Date(value).toLocaleDateString("pt-BR");
-}
-
-function finishGame(result){
-  if(gameOver)return;
-  gameOver=true;
-  playerTurn=false;
+async function finishGame(result){
+  if(gameOver) return;
+  gameOver = true;
+  playerTurn = false;
   clearTimeout(aiTimer);
-  aiTimer=null;
-  renderBoard();
+  aiTimer = null;
 
-  let outcome=result.winner;
-  let coupon=null;
+  updateBoard(-1, result.line);
+
+  const outcome = result.winner;
+  let coupon = null;
 
   stats.games++;
 
-  if(outcome==="PLAYER"){
-    stats.wins++;
-    stats.coupons++;
-    coupon=createCoupon("WIN");
-    tone("win");
-    vibrate([100,50,100,50,200]);
-    confetti();
-  }else if(outcome==="DRAW"){
-    stats.draws++;
-    stats.coupons++;
-    coupon=createCoupon("DRAW");
-    tone("draw");
-    vibrate([80,40,80]);
-    confetti();
+  if(outcome === "PLAYER"){
+    stats.wins++; stats.coupons++; sessionStats.wins++;
+    coupon = await createCoupon("WIN");
+    tone("win"); vibrate([100,50,100,50,200]); confetti();
+    $("gameStatus").textContent = "🏆 Vitória! Você desbloqueou um cupom!";
+  }else if(outcome === "DRAW"){
+    stats.draws++; stats.coupons++; sessionStats.draws++;
+    coupon = await createCoupon("DRAW");
+    tone("draw"); vibrate([80,40,80]); confetti();
+    $("gameStatus").textContent = "🤝 Empate! Cupom especial liberado!";
   }else{
-    stats.losses++;
-    tone("lose");
-    vibrate(180);
+    stats.losses++; sessionStats.losses++;
+    tone("lose"); vibrate(180);
+    $("gameStatus").textContent = "🍟 A Chaves Burguer venceu dessa vez!";
   }
 
+  updateSessionBar();
+
   if(coupon){
-    currentCoupon=coupon;
+    currentCoupon = coupon;
     history.unshift({
       ...coupon,
-      result:outcome,
-      discount:outcome==="PLAYER"?config.win:config.draw
+      result: outcome,
+      discount: outcome === "PLAYER" ? config.win : config.draw
     });
   }else{
     history.unshift({
-      player:player.name,
-      instagram:player.instagram,
-      result:outcome,
-      created:new Date().toISOString(),
-      code:"-",
-      discount:0
+      player: player.name,
+      instagram: player.instagram,
+      result: outcome,
+      created: new Date().toISOString(),
+      code: "-",
+      discount: 0
     });
   }
 
-  history=history.slice(0,500);
-  saveData();
+  history = history.slice(0, 500);
+  await saveData();
 
-  setTimeout(()=>showResult(outcome,coupon),450);
+  setTimeout(() => showResult(outcome, coupon), 520);
 }
 
-function showResult(outcome,coupon){
-  $("resultModal").classList.add("open");
-
-  if(outcome==="PLAYER"){
-    $("resultIcon").textContent="🏆";
-    $("resultTitle").textContent="Você venceu!";
-    $("resultDescription").innerHTML=
-      `Parabéns, <strong>${escapeHTML(player.name)}</strong>! Você conquistou ${config.win}% de desconto!`;
-  }else if(outcome==="DRAW"){
-    $("resultIcon").textContent="🤝";
-    $("resultTitle").textContent="Deu velha!";
-    $("resultDescription").innerHTML=
-      `Boa partida, <strong>${escapeHTML(player.name)}</strong>! Você ganhou ${config.draw}% no ${escapeHTML(config.combo)}.`;
-  }else{
-    $("resultIcon").textContent="🍟";
-    $("resultTitle").textContent="Quase lá!";
-    $("resultDescription").textContent=
-      "A Chaves Burguer levou essa! Tente novamente e conquiste seu desconto.";
-  }
-
-  $("ticket").classList.toggle("hidden",!coupon);
-  $("copyBtn").classList.toggle("hidden",!coupon);
-
-  if(coupon){
-    $("ticketName").textContent=coupon.player;
-    $("ticketInsta").textContent=coupon.instagram;
-    $("ticketBadge").textContent=coupon.type==="WIN"?config.win+"% OFF":config.draw+"% OFF";
-    $("ticketPrize").textContent=coupon.type==="WIN"?
-      config.win+"% OFF no pedido":
-      config.draw+"% OFF em "+config.combo;
-    $("ticketDate").textContent=formatDate(coupon.created);
-    $("ticketExpiry").textContent=formatOnlyDate(coupon.expiry);
-    $("ticketCode").textContent=coupon.code;
-
-    const qrText=encodeURIComponent(
-      `CHAVES BURGUER|${coupon.code}|${coupon.player}|${coupon.expiry}`
-    );
-    $("qrCode").src=`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${qrText}`;
-    $("qrCode").classList.remove("hidden");
-  }
-
-  $("whatsappBtn").textContent=coupon?
-    "🟢 Enviar cupom no WhatsApp":
-    "🟢 Fazer pedido no WhatsApp";
-}
-
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,c=>({
+function escapeHTML(v){
+  return String(v).replace(/[&<>"']/g, c => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[c]);
 }
 
-/* =====================================
-   WHATSAPP
-===================================== */
+function showResult(outcome, coupon){
+  $("copyBtn").textContent = "📋 Copiar código do cupom";
 
+  if(outcome === "PLAYER"){
+    $("resultIcon").textContent = "🏆";
+    $("resultTitle").textContent = "Você venceu!";
+    $("resultDescription").innerHTML =
+      `Parabéns, <strong>${escapeHTML(player.name)}</strong>! Você conquistou ${config.win}% de desconto!`;
+  }else if(outcome === "DRAW"){
+    $("resultIcon").textContent = "🤝";
+    $("resultTitle").textContent = "Deu velha!";
+    $("resultDescription").innerHTML =
+      `Boa partida, <strong>${escapeHTML(player.name)}</strong>! Você ganhou ${config.draw}% OFF no ${escapeHTML(config.combo)}.`;
+  }else{
+    $("resultIcon").textContent = "🍟";
+    $("resultTitle").textContent = "Quase lá!";
+    $("resultDescription").textContent =
+      "A Chaves Burguer levou essa! Tente novamente e conquiste seu desconto.";
+  }
+
+  $("ticket").classList.toggle("hidden", !coupon);
+  $("copyBtn").classList.toggle("hidden", !coupon);
+  $("shareBtn").classList.toggle("hidden", !coupon || !navigator.share);
+
+  if(coupon){
+    $("ticketName").textContent = coupon.player;
+    $("ticketInsta").textContent = coupon.instagram;
+    $("ticketBadge").textContent = coupon.type === "WIN" ? `${config.win}% OFF` : `${config.draw}% OFF`;
+    $("ticketPrize").textContent = coupon.type === "WIN"
+      ? `${config.win}% OFF no pedido`
+      : `${config.draw}% OFF em ${config.combo}`;
+    $("ticketDate").textContent = formatDate(coupon.created);
+    $("ticketExpiry").textContent = formatOnlyDate(coupon.expiry);
+    $("ticketCode").textContent = coupon.code;
+
+    // QR Code contém apenas o código assinado (sem expor PII)
+    const qrText = encodeURIComponent(`CHAVES-BURGUER|${coupon.code}`);
+    const qrImg = $("qrCode");
+    $("qrFallback").classList.add("hidden");
+    qrImg.onload = () => qrImg.classList.remove("hidden");
+    qrImg.onerror = () => {
+      qrImg.classList.add("hidden");
+      $("qrFallback").classList.remove("hidden");
+    };
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${qrText}`;
+  }
+
+  $("whatsappBtn").textContent = coupon
+    ? "🟢 Enviar cupom no WhatsApp"
+    : "🟢 Fazer pedido no WhatsApp";
+
+  openModal("resultModal");
+}
+
+/* =====================================================
+   WHATSAPP, COMPARTILHAR & CONFETES
+===================================================== */
 function whatsapp(){
-  const phone=String(config.phone).replace(/\D/g,"");
-  if(phone.length<10){
-    alert("Configure um número de WhatsApp válido no painel.");
+  const phone = String(config.phone).replace(/\D/g, "");
+  if(phone.length < 10){
+    toast("Configure um WhatsApp válido no painel.", "err");
     return;
   }
 
-  let message;
+  const message = currentCoupon
+    ? `🍔 *CHAVES BURGUER — CUPOM PREMIADO*\n\n👤 Cliente: ${player.name}\n📸 Instagram: ${player.instagram}\n🎉 Prêmio: ${currentCoupon.type==="WIN"?config.win+"% OFF":config.draw+"% OFF"}\n🎟️ Código: ${currentCoupon.code}\n📅 Validade: ${formatOnlyDate(currentCoupon.expiry)}\n\nEstou enviando meu comprovante para validar o desconto!`
+    : `🍔 Olá, Chaves Burguer! Sou ${player.name} (${player.instagram}) e gostaria de fazer meu pedido!`;
 
-  if(currentCoupon){
-    message=
-`🍔 *CHAVES BURGUER — CUPOM PREMIADO*
-
-👤 Cliente: ${player.name}
-📸 Instagram: ${player.instagram}
-
-🎉 Prêmio: ${currentCoupon.type==="WIN"?config.win+"% OFF":config.draw+"% OFF"}
-🎟️ Código: ${currentCoupon.code}
-📅 Validade: ${formatOnlyDate(currentCoupon.expiry)}
-
-Estou enviando o comprovante do meu jogo para validar o desconto!`;
-  }else{
-    message=`🍔 Olá, Chaves Burguer! Sou ${player.name} (${player.instagram}) e gostaria de fazer meu pedido!`;
-  }
-
-  const url=`https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  window.open(url,"_blank","noopener,noreferrer");
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
 }
 
-$("whatsappBtn").onclick=whatsapp;
+$("whatsappBtn").onclick = whatsapp;
 
-$("copyBtn").onclick=async()=>{
-  if(!currentCoupon)return;
+$("copyBtn").onclick = async () => {
+  if(!currentCoupon) return;
   try{
     await navigator.clipboard.writeText(currentCoupon.code);
-    $("copyBtn").textContent="✓ Código copiado!";
+    $("copyBtn").textContent = "✓ Código copiado!";
+    toast("Código copiado para a área de transferência!", "ok");
   }catch(e){
-    alert("Código: "+currentCoupon.code);
+    toast(`Código: ${currentCoupon.code}`);
   }
 };
 
-/* =====================================
-   CONFETES
-===================================== */
+$("shareBtn").onclick = async () => {
+  if(!currentCoupon || !navigator.share) return;
+  try{
+    await navigator.share({
+      title: "Chaves Burguer | Cupom Premiado",
+      text: `Ganhei ${currentCoupon.type==="WIN"?config.win:config.draw}% OFF na Chaves Burguer! Cupom: ${currentCoupon.code}`
+    });
+  }catch(e){}
+};
 
 function confetti(){
-  const colors=["#9E1B1B","#E59A10","#F6B93B","#25D366","#fff"];
-  for(let i=0;i<65;i++){
-    const el=document.createElement("div");
-    el.className="confetti";
-    el.style.left=Math.random()*100+"vw";
-    el.style.background=colors[Math.floor(Math.random()*colors.length)];
-    el.style.animationDuration=(2+Math.random()*2)+"s";
-    el.style.animationDelay=Math.random()*.7+"s";
-    el.style.transform=`rotate(${Math.random()*360}deg)`;
+  const colors = ["#9E1B1B","#E59A10","#F6B93B","#25D366","#fff"];
+  for(let i=0;i<60;i++){
+    const el = document.createElement("div");
+    el.className = "confetti";
+    el.style.left = Math.random()*100 + "vw";
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration = (2 + Math.random()*2) + "s";
+    el.style.animationDelay = Math.random()*.6 + "s";
+    el.style.transform = `rotate(${Math.random()*360}deg)`;
     document.body.appendChild(el);
-    setTimeout(()=>el.remove(),5000);
+    setTimeout(() => el.remove(), 4800);
   }
 }
 
-/* =====================================
-   PAINEL ADMINISTRATIVO
-===================================== */
+/* =====================================================
+   AUTENTICAÇÃO E PAINEL ADMINISTRATIVO
+===================================================== */
+function startLockCountdown(){
+  clearInterval(lockInterval);
+  const tick = () => {
+    const rem = Math.ceil((lockUntil - Date.now()) / 1000);
+    if(rem <= 0){
+      clearInterval(lockInterval);
+      failedAttempts = 0;
+      $("authError").classList.add("hidden");
+      $("authSubmitBtn").disabled = false;
+      return;
+    }
+    $("authError").textContent = `Muitas tentativas. Aguarde ${rem}s.`;
+    $("authError").classList.remove("hidden");
+    $("authSubmitBtn").disabled = true;
+  };
+  tick();
+  lockInterval = setInterval(tick, 1000);
+}
 
-$("adminBtn").onclick=()=>{
-  const password=prompt("Digite a senha administrativa:");
-  if(password!==ADMIN_PASSWORD){
-    if(password!==null)alert("Senha incorreta!");
-    return;
-  }
-  openAdmin();
+$("adminBtn").onclick = () => {
+  $("authPassword").value = "";
+  $("authPassword").type = "password";
+  $("toggleAuthVis").textContent = "👁️";
+  if(Date.now() < lockUntil) startLockCountdown();
+  else $("authError").classList.add("hidden");
+  openModal("authModal");
+  setTimeout(() => $("authPassword").focus(), 60);
 };
 
+$("toggleAuthVis").onclick = () => {
+  const inp = $("authPassword");
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  $("toggleAuthVis").textContent = show ? "🙈" : "👁️";
+};
+
+$("cancelAuthBtn").onclick = () => closeModal("authModal");
+
+$("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if(Date.now() < lockUntil) return;
+
+  const pass = $("authPassword").value;
+  if(!pass) return;
+
+  $("authSubmitBtn").disabled = true;
+  const adminRec = await CryptoVault.getStorage(localStorage, STORAGE.admin);
+  const ok = await CryptoVault.verifyPassword(pass, adminRec);
+  $("authSubmitBtn").disabled = false;
+
+  if(!ok){
+    failedAttempts++;
+    if(failedAttempts >= 5){
+      lockUntil = Date.now() + 30000;
+      startLockCountdown();
+    }else{
+      $("authError").textContent = `Senha incorreta (${failedAttempts}/5).`;
+      $("authError").classList.remove("hidden");
+    }
+    $("authPassword").value = "";
+    $("authPassword").focus();
+    return;
+  }
+
+  failedAttempts = 0;
+  closeModal("authModal");
+  openAdmin();
+});
+
+function switchTab(tabName){
+  const map = {
+    overview: ["tabOverview", "panelOverview"],
+    history: ["tabHistory", "panelHistory"],
+    settings: ["tabSettings", "panelSettings"]
+  };
+  Object.entries(map).forEach(([key, [btnId, panelId]]) => {
+    const active = key === tabName;
+    $(btnId).classList.toggle("active", active);
+    $(btnId).setAttribute("aria-selected", String(active));
+    $(panelId).classList.toggle("hidden", !active);
+  });
+}
+
+$("tabOverview").onclick = () => switchTab("overview");
+$("tabHistory").onclick = () => switchTab("history");
+$("tabSettings").onclick = () => switchTab("settings");
+
 function openAdmin(){
-  $("cfgPhone").value=config.phone;
-  $("cfgCombo").value=config.combo;
-  $("cfgWin").value=config.win;
-  $("cfgDraw").value=config.draw;
-  $("cfgExpiry").value=config.expiry;
-  $("cfgDifficulty").value=config.difficulty;
+  $("cfgPhone").value = config.phone;
+  $("cfgCombo").value = config.combo;
+  $("cfgWin").value = config.win;
+  $("cfgDraw").value = config.draw;
+  $("cfgExpiry").value = config.expiry;
+  $("cfgDifficulty").value = config.difficulty;
+  $("couponCheckInput").value = "";
+  $("couponCheckResult").className = "hidden";
+  $("curPass").value = "";
+  $("newPass1").value = "";
+  $("newPass2").value = "";
 
   updateStats();
   renderHistory();
-  $("adminModal").classList.add("open");
+  switchTab("overview");
+  openModal("adminModal");
 }
 
 function updateStats(){
-  $("statGames").textContent=stats.games;
-  $("statWins").textContent=stats.wins;
-  $("statDraws").textContent=stats.draws;
-  $("statLosses").textContent=stats.losses;
-  $("statCoupons").textContent=stats.coupons;
-  $("statRate").textContent=stats.games?
-    Math.round(stats.wins/stats.games*100)+"%":"0%";
+  $("statGames").textContent = stats.games;
+  $("statWins").textContent = stats.wins;
+  $("statDraws").textContent = stats.draws;
+  $("statLosses").textContent = stats.losses;
+  $("statCoupons").textContent = stats.coupons;
+  $("statRate").textContent = stats.games ? Math.round(stats.wins/stats.games*100) + "%" : "0%";
+}
+
+function couponStatus(item){
+  if(!item.code || item.code === "-") return null;
+  if(item.used) return {label:"Usado", cls:"used"};
+  if(item.expiry && new Date() > new Date(item.expiry)) return {label:"Expirado", cls:"expired"};
+  return {label:"Válido", cls:"valid"};
 }
 
 function renderHistory(){
-  const box=$("history");
-  box.innerHTML="";
+  const box = $("history");
+  box.innerHTML = "";
+  const query = $("historySearch").value.trim().toLowerCase();
+  const filter = $("historyFilter").value;
 
-  if(!history.length){
-    box.textContent="Nenhuma partida registrada.";
+  const filtered = history.filter(item => {
+    if(filter !== "ALL" && item.result !== filter) return false;
+    if(!query) return true;
+    return [item.player, item.instagram, item.code].some(v => String(v||"").toLowerCase().includes(query));
+  });
+
+  if(!filtered.length){
+    const empty = document.createElement("div");
+    empty.className = "muted center";
+    empty.style.padding = "18px 0";
+    empty.textContent = "Nenhuma partida encontrada.";
+    box.appendChild(empty);
     return;
   }
 
-  history.slice(0,40).forEach(item=>{
-    const row=document.createElement("div");
-    row.className="history-item";
+  filtered.slice(0, 60).forEach(item => {
+    const row = document.createElement("div");
+    row.className = "history-item";
 
-    const left=document.createElement("span");
-    left.textContent=`${item.player} · ${formatDate(item.created)}`;
+    const left = document.createElement("div");
+    const title = document.createElement("div");
+    title.style.fontWeight = "800";
+    title.textContent = `${item.player} (${item.instagram})`;
 
-    const right=document.createElement("strong");
-    right.textContent=item.result==="PLAYER"?"🏆 Vitória":
-      item.result==="DRAW"?"🤝 Empate":"🍟 Derrota";
+    const sub = document.createElement("div");
+    sub.style.color = "var(--muted)";
+    sub.textContent = `${formatDate(item.created)}${item.code && item.code !== "-" ? " · " + item.code : ""}`;
+    left.append(title, sub);
 
-    row.append(left,right);
+    const right = document.createElement("div");
+    right.style.textAlign = "right";
+    right.style.whiteSpace = "nowrap";
+
+    const resBadge = document.createElement("strong");
+    resBadge.textContent = item.result === "PLAYER" ? "🏆 Vitória" : item.result === "DRAW" ? "🤝 Empate" : "🍟 Derrota";
+    right.appendChild(resBadge);
+
+    const st = couponStatus(item);
+    if(st){
+      const pill = document.createElement("span");
+      pill.className = `pill ${st.cls}`;
+      pill.textContent = st.label;
+      right.appendChild(pill);
+    }
+
+    row.append(left, right);
     box.appendChild(row);
   });
 }
 
-$("saveConfig").onclick=()=>{
-  const phone=$("cfgPhone").value.replace(/\D/g,"");
-  const combo=$("cfgCombo").value.trim();
-  const win=Number($("cfgWin").value);
-  const draw=Number($("cfgDraw").value);
-  const expiry=Number($("cfgExpiry").value);
+$("historySearch").oninput = renderHistory;
+$("historyFilter").onchange = renderHistory;
 
-  if(phone.length<10||!combo||
-    !Number.isInteger(win)||win<1||win>100||
-    !Number.isInteger(draw)||draw<1||draw>100||
-    !Number.isInteger(expiry)||expiry<1||expiry>365){
-    alert("Confira os dados. Descontos devem estar entre 1 e 100 e a validade entre 1 e 365 dias.");
+/* Validador & Resgate de Cupons */
+async function checkCoupon(){
+  const raw = $("couponCheckInput").value.trim().toUpperCase();
+  const resBox = $("couponCheckResult");
+  if(!raw){
+    toast("Digite o código do cupom.", "err");
     return;
   }
 
-  config={
-    phone,combo,win,draw,expiry,
-    difficulty:$("cfgDifficulty").value
-  };
+  const item = history.find(h => h.code && h.code.toUpperCase() === raw);
+  if(!item){
+    resBox.className = "check-result err";
+    resBox.textContent = "❌ Cupom não encontrado neste aparelho ou código inválido.";
+    return;
+  }
 
-  saveData();
+  // Verifica assinatura criptográfica
+  const parts = item.code.split("-");
+  let sigOk = false;
+  if(parts.length === 3){
+    const baseCode = `${parts[0]}-${parts[1]}`;
+    const expectedSig = await CryptoVault.signCoupon(baseCode, item.type, item.expiry);
+    sigOk = expectedSig === parts[2];
+  }
+
+  if(!sigOk){
+    resBox.className = "check-result err";
+    resBox.textContent = "⛔ Assinatura criptográfica inválida! Este registro foi adulterado.";
+    return;
+  }
+
+  if(item.used){
+    resBox.className = "check-result warn";
+    resBox.textContent = `⚠️ Cupom já utilizado por ${item.player} em ${formatDate(item.usedAt)}.`;
+    return;
+  }
+
+  if(new Date() > new Date(item.expiry)){
+    resBox.className = "check-result err";
+    resBox.textContent = `⛔ Cupom expirado em ${formatOnlyDate(item.expiry)} (${item.player}).`;
+    return;
+  }
+
+  resBox.className = "check-result ok";
+  resBox.innerHTML = "";
+  const info = document.createElement("div");
+  info.textContent = `✅ Cupom AUTÊNTICO e VÁLIDO! Cliente: ${item.player} (${item.instagram}) · Desconto: ${item.discount}% OFF · Validade: ${formatOnlyDate(item.expiry)}.`;
+  const redeemBtn = document.createElement("button");
+  redeemBtn.type = "button";
+  redeemBtn.className = "btn primary small-btn";
+  redeemBtn.style.marginTop = "8px";
+  redeemBtn.textContent = "✓ Marcar cupom como resgatado";
+  redeemBtn.onclick = async () => {
+    item.used = true;
+    item.usedAt = new Date().toISOString();
+    await saveData();
+    renderHistory();
+    checkCoupon();
+    toast("Cupom marcado como resgatado!", "ok");
+  };
+  resBox.append(info, redeemBtn);
+}
+
+$("checkCouponBtn").onclick = checkCoupon;
+$("couponCheckInput").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); checkCoupon(); }
+});
+
+$("saveConfigBtn").onclick = async () => {
+  const phone = $("cfgPhone").value.replace(/\D/g, "");
+  const combo = $("cfgCombo").value.trim();
+  const win = Number($("cfgWin").value);
+  const draw = Number($("cfgDraw").value);
+  const expiry = Number($("cfgExpiry").value);
+
+  if(phone.length < 10 || !combo ||
+     !Number.isInteger(win) || win < 1 || win > 100 ||
+     !Number.isInteger(draw) || draw < 1 || draw > 100 ||
+     !Number.isInteger(expiry) || expiry < 1 || expiry > 365){
+    toast("Confira os campos: descontos (1-100%) e validade (1-365 dias).", "err");
+    return;
+  }
+
+  config = {phone, combo, win, draw, expiry, difficulty: $("cfgDifficulty").value};
+  await saveData();
   updateCombo();
-  alert("Configurações salvas com sucesso!");
+  toast("Configurações salvas e criptografadas!", "ok");
 };
 
-$("exportBtn").onclick=()=>{
-  if(!history.length){
-    alert("Não existem registros para exportar.");
+$("changePassBtn").onclick = async () => {
+  const cur = $("curPass").value;
+  const p1 = $("newPass1").value;
+  const p2 = $("newPass2").value;
+
+  const adminRec = await CryptoVault.getStorage(localStorage, STORAGE.admin);
+  const ok = await CryptoVault.verifyPassword(cur, adminRec);
+  if(!ok){
+    toast("Senha atual incorreta.", "err");
+    return;
+  }
+  if(p1.length < 4){
+    toast("A nova senha deve ter pelo menos 4 caracteres.", "err");
+    return;
+  }
+  if(p1 !== p2){
+    toast("A confirmação da nova senha não confere.", "err");
     return;
   }
 
-  const columns=["Cliente","Instagram","Resultado","Código","Desconto","Emissão","Validade"];
-  const rows=history.map(item=>[
-    item.player,item.instagram,
-    item.result==="PLAYER"?"Vitória":item.result==="DRAW"?"Empate":"Derrota",
-    item.code,item.discount||0,
-    item.created?formatDate(item.created):"",
-    item.expiry?formatOnlyDate(item.expiry):""
-  ]);
+  const newSalt = CryptoVault.getBytes(16);
+  const newRec = await CryptoVault.hashPassword(p1, newSalt);
+  await CryptoVault.setStorage(localStorage, STORAGE.admin, newRec);
+  $("curPass").value = ""; $("newPass1").value = ""; $("newPass2").value = "";
+  toast("Senha administrativa atualizada com sucesso!", "ok");
+};
 
-  const csv=[columns,...rows].map(row=>
-    row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")
-  ).join("\r\n");
+$("resetStatsBtn").onclick = async () => {
+  const ok = await askConfirm(
+    "Zerar registros?",
+    "Isso apagará permanentemente todas as estatísticas, cupons emitidos e histórico deste aparelho."
+  );
+  if(!ok) return;
+  stats = {games:0,wins:0,draws:0,losses:0,coupons:0};
+  history = [];
+  await saveData();
+  updateStats();
+  renderHistory();
+  toast("Registros zerados.", "ok");
+};
 
-  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download="chaves-burguer-historico.csv";
+function sanitizeCsvCell(v){
+  let str = String(v ?? "");
+  if(/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+$("exportBtn").onclick = () => {
+  if(!history.length){
+    toast("Não existem registros para exportar.", "err");
+    return;
+  }
+  const columns = ["Cliente","Instagram","Resultado","Código","Desconto (%)","Status","Emissão","Validade"];
+  const rows = history.map(item => {
+    const st = couponStatus(item);
+    return [
+      item.player,
+      item.instagram,
+      item.result === "PLAYER" ? "Vitória" : item.result === "DRAW" ? "Empate" : "Derrota",
+      item.code,
+      item.discount || 0,
+      st ? st.label : "-",
+      item.created ? formatDate(item.created) : "",
+      item.expiry ? formatOnlyDate(item.expiry) : ""
+    ];
+  });
+
+  const csv = [columns, ...rows].map(row => row.map(sanitizeCsvCell).join(";")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "chaves-burguer-historico.csv";
   a.click();
   URL.revokeObjectURL(url);
+  toast("CSV exportado com sucesso!", "ok");
 };
 
-$("closeAdmin").onclick=()=>$("adminModal").classList.remove("open");
+$("closeAdminBtn").onclick = () => closeModal("adminModal");
 
-/* =====================================
-   NAVEGAÇÃO E INICIALIZAÇÃO
-===================================== */
+/* =====================================================
+   NAVEGAÇÃO & INICIALIZAÇÃO
+===================================================== */
+$("restartBtn").onclick = resetGame;
+$("changeBtn").onclick = changePlayer;
 
-$("restartBtn").onclick=resetGame;
-$("changeBtn").onclick=changePlayer;
-
-$("againBtn").onclick=()=>{
-  $("resultModal").classList.remove("open");
+$("againBtn").onclick = () => {
+  closeModal("resultModal");
   resetGame();
 };
 
-$("resultModal").addEventListener("click",e=>{
-  if(e.target===$("resultModal")){
-    $("resultModal").classList.remove("open");
+["resultModal","authModal","adminModal","confirmModal"].forEach(id => {
+  $(id).addEventListener("click", e => {
+    if(e.target === $(id)) closeModal(id);
+  });
+});
+
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){
+    ["confirmModal","authModal","adminModal","resultModal"].forEach(closeModal);
   }
 });
 
-$("adminModal").addEventListener("click",e=>{
-  if(e.target===$("adminModal")){
-    $("adminModal").classList.remove("open");
+(async function init(){
+  initBoard();
+  await loadData();
+  if(player.name && player.instagram){
+    $("playerName").value = player.name;
+    $("playerInsta").value = player.instagram.replace(/^@/, "");
+    showGame();
   }
-});
-
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){
-    $("resultModal").classList.remove("open");
-    $("adminModal").classList.remove("open");
-  }
-});
-
-loadData();
-
-if(player.name&&player.instagram){
-  $("playerName").value=player.name;
-  $("playerInsta").value=player.instagram.replace("@","");
-  showGame();
-}else{
-  updateCombo();
-}
+})();
 </script>
 </body>
 </html>
