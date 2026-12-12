@@ -637,6 +637,7 @@ function showGame(){
 
 function changePlayer(){
   clearTimeout(aiTimer);
+  aiTimer=null;
   $("game").classList.add("hidden");
   $("welcome").classList.remove("hidden");
   $("playerTag").style.display="none";
@@ -694,7 +695,7 @@ function tacticalMove(){
   return empty[Math.floor(Math.random()*empty.length)];
 }
 
-function minimax(b,depth,maximizing){
+function minimax(b,depth,maximizing,alpha=-Infinity,beta=Infinity){
   const result=checkWinner(b);
   if(result){
     if(result.winner==="AI")return 10-depth;
@@ -706,8 +707,11 @@ function minimax(b,depth,maximizing){
     let best=-Infinity;
     for(const i of emptyCells(b)){
       b[i]="AI";
-      best=Math.max(best,minimax(b,depth+1,false));
+      const score=minimax(b,depth+1,false,alpha,beta);
       b[i]=null;
+      best=Math.max(best,score);
+      alpha=Math.max(alpha,best);
+      if(beta<=alpha)break;
     }
     return best;
   }
@@ -715,38 +719,56 @@ function minimax(b,depth,maximizing){
   let best=Infinity;
   for(const i of emptyCells(b)){
     b[i]="PLAYER";
-    best=Math.min(best,minimax(b,depth+1,true));
+    const score=minimax(b,depth+1,true,alpha,beta);
     b[i]=null;
+    best=Math.min(best,score);
+    beta=Math.min(beta,best);
+    if(beta<=alpha)break;
   }
   return best;
 }
-
 function bestMove(){
+  const available=emptyCells(board);
+  if(!available.length)return null;
+
   let best=-Infinity;
   let choices=[];
-  for(const i of emptyCells(board)){
+  for(const i of available){
     board[i]="AI";
     const score=minimax(board,0,false);
     board[i]=null;
     if(score>best){best=score;choices=[i];}
     else if(score===best)choices.push(i);
   }
-  return choices[Math.floor(Math.random()*choices.length)];
+  return choices.length?choices[Math.floor(Math.random()*choices.length)]:available[0];
 }
-
 function aiMove(){
-  if(gameOver)return;
-  const available=emptyCells(board);
-  if(!available.length)return;
+  if(gameOver||playerTurn)return;
 
-  let index;
-  if(difficulty==="easy"){
+  const available=emptyCells(board);
+  if(!available.length){
+    const result=checkWinner(board);
+    if(result)finishGame(result);
+    return;
+  }
+
+  let index=null;
+  try{
+    if(difficulty==="easy"){
+      index=available[Math.floor(Math.random()*available.length)];
+    }else if(difficulty==="medium"){
+      index=Math.random()<.65?tacticalMove():
+        available[Math.floor(Math.random()*available.length)];
+    }else{
+      index=bestMove();
+    }
+  }catch(error){
+    console.error("Falha na inteligência artificial; usando jogada alternativa.",error);
+  }
+
+  // Fallback: a IA nunca deve deixar a partida bloqueada sem jogar.
+  if(!available.includes(index)){
     index=available[Math.floor(Math.random()*available.length)];
-  }else if(difficulty==="medium"){
-    index=Math.random()<.65?tacticalMove():
-      available[Math.floor(Math.random()*available.length)];
-  }else{
-    index=bestMove();
   }
 
   board[index]="AI";
@@ -755,13 +777,15 @@ function aiMove(){
   renderBoard();
 
   const result=checkWinner(board);
-  if(result)finishGame(result);
-  else{
+  if(result){
+    finishGame(result);
+  }else{
     playerTurn=true;
+    $("gameStatus").textContent="Sua vez! Faça sua próxima jogada.";
     updateTurn();
+    renderBoard();
   }
 }
-
 /* =====================================
    TABULEIRO
 ===================================== */
@@ -812,11 +836,16 @@ function play(index){
   updateTurn();
   $("gameStatus").textContent="A inteligência artificial está pensando...";
 
-  aiTimer=setTimeout(aiMove,450);
+  clearTimeout(aiTimer);
+  aiTimer=setTimeout(()=>{
+    aiTimer=null;
+    aiMove();
+  },350);
 }
 
 function resetGame(){
   clearTimeout(aiTimer);
+  aiTimer=null;
   board=Array(9).fill(null);
   gameOver=false;
   playerTurn=true;
@@ -875,6 +904,7 @@ function finishGame(result){
   gameOver=true;
   playerTurn=false;
   clearTimeout(aiTimer);
+  aiTimer=null;
   renderBoard();
 
   let outcome=result.winner;
