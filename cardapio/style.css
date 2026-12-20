@@ -15,12 +15,12 @@ body {
     text-align: center;
     padding: 25px 15px;
     background: #171717;
-    border-bottom: 1px solid #b58a35;
+    border-bottom: 2px solid #d6ad51;
 }
 
 .marca {
     color: #e5bd62;
-    font-size: 25px;
+    font-size: 26px;
     font-weight: 900;
     letter-spacing: 3px;
 }
@@ -35,15 +35,15 @@ body {
 
 main {
     width: 100%;
-    max-width: 900px;
+    max-width: 950px;
     margin: 0 auto;
-    padding: 20px 12px;
+    padding: 15px 10px;
 }
 
 .mensagem {
     text-align: center;
-    padding: 50px 15px;
-    color: #d6b66d;
+    padding: 60px 15px;
+    color: #e5bd62;
     line-height: 1.6;
 }
 
@@ -52,32 +52,20 @@ main {
     width: 100%;
     height: auto;
     margin: 0 auto;
-    border-radius: 5px;
 }
 
 #visualizadorPDF {
     width: 100%;
+    background: #ffffff;
 }
 
 #pdfCardapio {
     display: block;
     width: 100%;
-    height: 85vh;
-    min-height: 550px;
-    border: 0;
+    height: 100vh;
+    min-height: 700px;
+    border: none;
     background: #ffffff;
-}
-
-#abrirPDF {
-    display: block;
-    margin: 15px auto;
-    padding: 14px;
-    background: #d6ad51;
-    color: #171717;
-    text-align: center;
-    text-decoration: none;
-    font-weight: bold;
-    border-radius: 8px;
 }
 
 footer {
@@ -88,9 +76,8 @@ footer {
     color: #e5bd62;
 }
 
-footer span {
+footer strong {
     display: block;
-    font-weight: bold;
     letter-spacing: 2px;
 }
 
