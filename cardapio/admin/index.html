@@ -1,1 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111111">
+    <title>Painel Administrativo | Açaí da Vila</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
+    <header>
+        <h1>AÇAÍ DA VILA</h1>
+        <p>Painel administrativo</p>
+    </header>
+
+    <main>
+        <section class="painel">
+            <h2>Atualizar cardápio</h2>
+            <p class="descricao">
+                Selecione a nova arte exportada do Canva.
+                Você poderá conferir antes de publicar.
+            </p>
+
+            <label for="arquivo">Arquivo do cardápio</label>
+            <input
+                type="file"
+                id="arquivo"
+                accept="image/png,image/jpeg,application/pdf"
+            >
+
+            <div id="preview" class="preview" hidden>
+                <h3>Pré-visualização</h3>
+                <img id="previewImagem" alt="Prévia do cardápio" hidden>
+                <iframe id="previewPDF" title="Prévia do PDF" hidden></iframe>
+            </div>
+
+            <div class="separador"></div>
+
+            <h3>Conexão com o GitHub</h3>
+            <p class="descricao">
+                Informe seu token de acesso para publicar o arquivo
+                diretamente no repositório.
+            </p>
+
+            <label for="token">Token do GitHub</label>
+            <input
+                type="password"
+                id="token"
+                placeholder="Cole seu token aqui"
+                autocomplete="off"
+            >
+
+            <p class="aviso">
+                O token não será salvo no site nem armazenado no navegador.
+                Ele será usado somente durante esta publicação.
+            </p>
+
+            <button id="publicar" disabled>
+                PUBLICAR CARDÁPIO
+            </button>
+
+            <div id="status" role="status"></div>
+
+            <a
+                class="link-publico"
+                href="../"
+                target="_blank"
+                rel="noopener"
+            >
+                Visualizar cardápio público
+            </a>
+        </section>
+    </main>
+
+    <footer>
+        AÇAÍ DA VILA • Administração
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
