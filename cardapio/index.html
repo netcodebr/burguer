@@ -1,56 +1,44 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111111">
-    <meta name="description" content="Confira o cardápio do Chaves Burguer.">
-
+    <meta name="description" content="Confira o cardápio oficial do Chaves Burguer.">
     <title>Cardápio | Chaves Burguer</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
     <header class="topo">
-        <div class="marca">CHAVES BURGUER</div>
-        <span>Nosso cardápio</span>
+        <div class="logo">CHAVES <span>BURGUER</span></div>
+        <p>O sabor que conquista!</p>
     </header>
 
     <main>
         <div id="carregando" class="mensagem">
-            Carregando nosso cardápio...
+            Carregando cardápio...
         </div>
 
         <div id="erro" class="mensagem" hidden>
-            Nosso cardápio está sendo atualizado.
-            Volte em instantes!
+            Não foi possível carregar o cardápio.
         </div>
 
-        <div id="conteudo" hidden>
+        <section id="areaCardapio" hidden>
+            <img id="imagemCardapio" alt="Cardápio Chaves Burguer" hidden>
 
-            <img
-                id="imagemCardapio"
-                alt="Cardápio Chaves Burguer"
-                hidden
-            >
-
-            <div id="visualizadorPDF" hidden>
-                <iframe
-                    id="pdfCardapio"
-                    title="Cardápio Chaves Burguer"
-                ></iframe>
-            </div>
-
-        </div>
+            <iframe
+                id="pdfCardapio"
+                title="Cardápio Chaves Burguer em PDF"
+                hidden>
+            </iframe>
+        </section>
     </main>
 
     <footer>
-        <strong>CHAVES BURGUER</strong>
-        <small>Obrigado pela preferência!</small>
+        <p>CHAVES BURGUER © <span id="ano"></span></p>
     </footer>
 
     <script src="script.js"></script>
-
 </body>
 </html>

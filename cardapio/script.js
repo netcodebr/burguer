@@ -1,57 +1,52 @@
+
+"use strict";
+
+const carregando = document.getElementById("carregando");
+const erro = document.getElementById("erro");
+const area = document.getElementById("areaCardapio");
+const imagem = document.getElementById("imagemCardapio");
+const pdf = document.getElementById("pdfCardapio");
+
+document.getElementById("ano").textContent = new Date().getFullYear();
+
 async function carregarCardapio() {
-    const carregando = document.getElementById("carregando");
-    const erro = document.getElementById("erro");
-    const conteudo = document.getElementById("conteudo");
-
-    const imagem = document.getElementById("imagemCardapio");
-    const visualizadorPDF = document.getElementById("visualizadorPDF");
-    const pdf = document.getElementById("pdfCardapio");
-
     try {
-        const resposta = await fetch(
-            `cardapio.json?v=${Date.now()}`,
-            { cache: "no-store" }
-        );
+        const resposta = await fetch("cardapio.json?v=" + Date.now(), {
+            cache: "no-store"
+        });
 
         if (!resposta.ok) {
-            throw new Error("Não foi possível carregar o cardápio.");
+            throw new Error("Não foi possível consultar o cardápio.");
         }
 
         const dados = await resposta.json();
 
+        carregando.hidden = true;
+
         if (!dados.arquivo || !dados.tipo) {
-            throw new Error("Cardápio ainda não publicado.");
+            erro.textContent = "Nenhum cardápio publicado no momento.";
+            erro.hidden = false;
+            return;
         }
 
-        const caminho = `${dados.arquivo}?v=${Date.now()}`;
+        const arquivo = encodeURIComponent(dados.arquivo);
+        const url = arquivo + "?v=" + Date.now();
+
+        area.hidden = false;
 
         if (dados.tipo === "imagem") {
+            imagem.src = url;
             imagem.hidden = false;
-            visualizadorPDF.hidden = true;
-
-            imagem.onload = () => {
-                carregando.hidden = true;
-                erro.hidden = true;
-                conteudo.hidden = false;
-            };
 
             imagem.onerror = () => {
-                carregando.hidden = true;
-                conteudo.hidden = true;
+                area.hidden = true;
+                erro.textContent = "Não foi possível carregar a imagem do cardápio.";
                 erro.hidden = false;
             };
 
-            imagem.src = caminho;
-
         } else if (dados.tipo === "pdf") {
-            imagem.hidden = true;
-
-            pdf.src = caminho + "#toolbar=0&navpanes=0&scrollbar=1";
-
-            visualizadorPDF.hidden = false;
-            conteudo.hidden = false;
-            carregando.hidden = true;
-            erro.hidden = true;
+            pdf.src = url;
+            pdf.hidden = false;
 
         } else {
             throw new Error("Formato de cardápio inválido.");
@@ -59,9 +54,8 @@ async function carregarCardapio() {
 
     } catch (e) {
         carregando.hidden = true;
-        conteudo.hidden = true;
+        erro.textContent = e.message;
         erro.hidden = false;
-
         console.error(e);
     }
 }
