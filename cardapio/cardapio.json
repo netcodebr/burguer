@@ -1,5 +1,33 @@
 {
   "tipo": "galeria",
-  "imagens": [],
-  "atualizadoEm": null
+  "imagens": [
+    {
+      "arquivo": "pagina-01.png"
+    },
+    {
+      "arquivo": "pagina-02.png"
+    },
+    {
+      "arquivo": "pagina-03.png"
+    },
+    {
+      "arquivo": "pagina-04.png"
+    },
+    {
+      "arquivo": "pagina-05.png"
+    },
+    {
+      "arquivo": "pagina-06.png"
+    },
+    {
+      "arquivo": "pagina-07.png"
+    },
+    {
+      "arquivo": "pagina-08.png"
+    },
+    {
+      "arquivo": "pagina-09.png"
+    }
+  ],
+  "atualizadoEm": "2026-12-20T01:29:27.051Z"
 }
