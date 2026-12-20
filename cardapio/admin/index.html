@@ -1,92 +1,93 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111111">
     <title>Painel Administrativo | Chaves Burguer</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <header class="topo">
+        <h1>CHAVES <span>BURGUER</span></h1>
+        <p>Painel administrativo do cardápio</p>
+    </header>
 
-<header>
-    <h1>CHAVES <span>BURGUER</span></h1>
-    <p>Painel administrativo do cardápio</p>
-</header>
+    <main>
+        <section class="painel">
+            <h2>Publicar cardápio</h2>
+            <p class="descricao">
+                Selecione todas as páginas PNG do cardápio para publicar de uma só vez.
+            </p>
 
-<main>
-    <section class="painel">
+            <form id="formulario">
+                <div class="campo">
+                    <label for="arquivo">Imagens do cardápio (PNG)</label>
+                    <input
+                        type="file"
+                        id="arquivo"
+                        accept="image/png,.png"
+                        multiple
+                        required
+                    >
+                    <small>
+                        Você pode selecionar várias imagens. A ordem selecionada será mantida.
+                    </small>
+                </div>
 
-        <h2>Publicar novo cardápio</h2>
+                <section id="preview" hidden>
+                    <div class="preview-cabecalho">
+                        <h3>Prévia do cardápio</h3>
+                        <span id="quantidadeImagens">0 páginas</span>
+                    </div>
+                    <div id="listaPreview" class="lista-preview"></div>
+                </section>
 
-        <label for="arquivo">Selecione o arquivo do Canva</label>
-        <input
-            type="file"
-            id="arquivo"
-            accept=".png,.jpg,.jpeg,.pdf">
+                <div class="campo">
+                    <label for="token">Token do GitHub</label>
+                    <input
+                        type="password"
+                        id="token"
+                        placeholder="Cole seu token do GitHub"
+                        autocomplete="off"
+                        required
+                    >
+                    <small>
+                        O token fica salvo somente neste navegador.
+                    </small>
+                    <button type="button" id="limparToken" class="botao-secundario">
+                        Limpar token salvo
+                    </button>
+                </div>
 
-        <div id="preview" hidden>
-            <h3>Pré-visualização</h3>
+                <button type="button" id="publicar" class="botao-principal">
+                    PUBLICAR CARDÁPIO
+                </button>
 
-            <img id="previewImagem" alt="Prévia do cardápio" hidden>
+                <button type="button" id="excluir" class="botao-excluir">
+                    EXCLUIR CARDÁPIO PUBLICADO
+                </button>
+            </form>
 
-            <iframe
-                id="previewPDF"
-                title="Prévia do PDF"
-                hidden>
-            </iframe>
-        </div>
+            <div id="status" class="status" role="status" aria-live="polite">
+                Aguardando seleção das imagens.
+            </div>
 
-        <div class="campo">
-            <label for="token">Token de acesso do GitHub</label>
+            <a
+                class="link-publico"
+                href="https://netcodebr.github.io/burguer/cardapio/"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                Visualizar cardápio publicado
+            </a>
+        </section>
+    </main>
 
-            <input
-                type="password"
-                id="token"
-                autocomplete="off"
-                placeholder="Cole seu token aqui">
+    <footer>
+        CHAVES BURGUER — ADMINISTRAÇÃO
+    </footer>
 
-            <button type="button" id="limparToken" class="secundario">
-                APAGAR TOKEN SALVO
-            </button>
-        </div>
-
-        <button id="publicar" type="button" disabled>
-            PUBLICAR CARDÁPIO
-        </button>
-
-        <div class="separador"></div>
-
-        <h2>Gerenciar publicação</h2>
-
-        <button
-            id="excluir"
-            class="botao-excluir"
-            type="button">
-            EXCLUIR CARDÁPIO PUBLICADO
-        </button>
-
-        <p id="status" role="status" aria-live="polite">
-            Aguardando ação...
-        </p>
-
-        <a
-            class="link-publico"
-            href="../"
-            target="_blank"
-            rel="noopener">
-            VISUALIZAR CARDÁPIO PÚBLICO
-        </a>
-
-    </section>
-</main>
-
-<footer>
-    CHAVES BURGUER © <span id="ano"></span>
-</footer>
-
-<script src="script.js?v=3"></script>
-
+    <script src="script.js"></script>
 </body>
 </html>
