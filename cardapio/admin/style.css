@@ -1,64 +1,65 @@
+
 * {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
 }
 
 body {
+    margin: 0;
     background: #101010;
-    color: #ffffff;
-    font-family: Arial, Helvetica, sans-serif;
-    min-height: 100vh;
+    color: #fff;
+    font-family: Arial, sans-serif;
 }
 
 header {
-    background: #171717;
     text-align: center;
-    padding: 28px 15px;
-    border-bottom: 2px solid #b58a35;
+    padding: 25px 15px;
+    background: #181818;
+    border-bottom: 2px solid #d6a52b;
 }
 
 header h1 {
-    color: #e5bd62;
-    letter-spacing: 3px;
-    font-size: 26px;
+    margin: 0;
+    font-size: 29px;
+    letter-spacing: 2px;
+}
+
+header h1 span {
+    color: #d6a52b;
 }
 
 header p {
-    margin-top: 8px;
-    color: #bbbbbb;
+    color: #aaa;
 }
 
 main {
     width: 100%;
-    max-width: 600px;
+    max-width: 650px;
     margin: 35px auto;
-    padding: 0 15px;
+    padding: 15px;
 }
 
 .painel {
     background: #1b1b1b;
-    border: 1px solid #383838;
+    border: 1px solid #333;
     border-radius: 12px;
     padding: 25px;
 }
 
-h2, h3 {
-    color: #e5bd62;
-    margin-bottom: 12px;
+h2 {
+    color: #d6a52b;
+    font-size: 20px;
+    margin-top: 0;
 }
 
-.descricao {
-    color: #bbbbbb;
-    line-height: 1.6;
-    font-size: 14px;
-    margin-bottom: 20px;
+h3 {
+    font-size: 16px;
+    color: #ddd;
 }
 
 label {
     display: block;
-    margin: 18px 0 8px;
-    font-weight: bold;
+    margin-bottom: 10px;
+    color: #ddd;
 }
 
 input[type="file"],
@@ -66,102 +67,109 @@ input[type="password"] {
     display: block;
     width: 100%;
     padding: 13px;
+    margin-bottom: 20px;
     background: #292929;
-    color: white;
-    border: 1px solid #555555;
+    border: 1px solid #444;
     border-radius: 7px;
+    color: white;
 }
 
-.preview {
-    margin-top: 25px;
+button {
+    width: 100%;
     padding: 15px;
-    background: #111111;
+    border: none;
+    border-radius: 7px;
+    background: #d6a52b;
+    color: #111;
+    font-weight: 900;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button:hover {
+    filter: brightness(1.1);
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.secundario {
+    background: #444;
+    color: white;
+}
+
+.botao-excluir {
+    background: #b52d2d;
+    color: white;
+}
+
+#preview {
+    margin: 20px 0;
+    padding: 12px;
+    background: #111;
     border-radius: 8px;
 }
 
-.preview img {
-    width: 100%;
-    height: auto;
+#previewImagem {
     display: block;
+    max-width: 100%;
+    max-height: 450px;
+    margin: auto;
 }
 
-.preview iframe {
+#previewPDF {
+    display: block;
     width: 100%;
-    height: 450px;
+    height: 400px;
     border: none;
     background: white;
 }
 
+[hidden] {
+    display: none !important;
+}
+
+.campo {
+    margin-top: 25px;
+}
+
 .separador {
     height: 1px;
-    background: #444444;
-    margin: 28px 0;
-}
-
-.aviso {
-    margin-top: 10px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: #aaaaaa;
-}
-
-button {
-    display: block;
-    width: 100%;
-    margin-top: 20px;
-    padding: 16px;
-    border: none;
-    border-radius: 8px;
-    background: #d6ad51;
-    color: #171717;
-    font-weight: bold;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-button.botao-secundario {
-    background: #333333;
-    color: #ffffff;
-    border: 1px solid #555555;
-    padding: 12px;
-    font-size: 12px;
-}
-
-button.botao-excluir {
-    background: #a52a2a;
-    color: #ffffff;
+    background: #444;
+    margin: 30px 0;
 }
 
 #status {
-    margin-top: 18px;
-    text-align: center;
-    line-height: 1.6;
-    font-size: 14px;
+    padding: 15px;
+    background: #292929;
+    border-radius: 7px;
+    color: #eee;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
 .link-publico {
     display: block;
     text-align: center;
-    margin-top: 22px;
-    color: #e5bd62;
+    margin-top: 20px;
+    padding: 14px;
+    border: 1px solid #d6a52b;
+    border-radius: 7px;
+    color: #d6a52b;
     text-decoration: none;
     font-weight: bold;
-    font-size: 13px;
 }
 
 footer {
     text-align: center;
-    padding: 25px;
-    color: #888888;
-    font-size: 12px;
+    padding: 20px;
+    color: #777;
 }
 
-[hidden] {
-    display: none !important;
+@media (max-width: 500px) {
+    .painel {
+        padding: 18px;
+    }
 }

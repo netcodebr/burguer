@@ -1,8 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111111">
     <title>Painel Administrativo | Chaves Burguer</title>
     <link rel="stylesheet" href="style.css">
@@ -10,75 +11,71 @@
 <body>
 
 <header>
-    <h1>CHAVES BURGUER</h1>
-    <p>Painel administrativo</p>
+    <h1>CHAVES <span>BURGUER</span></h1>
+    <p>Painel administrativo do cardápio</p>
 </header>
 
 <main>
     <section class="painel">
 
-        <h2>Gerenciar cardápio</h2>
+        <h2>Publicar novo cardápio</h2>
 
-        <p class="descricao">
-            Publique uma nova arte ou exclua o cardápio atualmente publicado.
-        </p>
-
-        <label for="arquivo">Selecionar novo cardápio</label>
-
+        <label for="arquivo">Selecione o arquivo do Canva</label>
         <input
             type="file"
             id="arquivo"
-            accept="image/png,image/jpeg,application/pdf"
-        >
+            accept=".png,.jpg,.jpeg,.pdf">
 
-        <div id="preview" class="preview" hidden>
+        <div id="preview" hidden>
             <h3>Pré-visualização</h3>
+
             <img id="previewImagem" alt="Prévia do cardápio" hidden>
-            <iframe id="previewPDF" title="Prévia do PDF" hidden></iframe>
+
+            <iframe
+                id="previewPDF"
+                title="Prévia do PDF"
+                hidden>
+            </iframe>
         </div>
 
-        <div class="separador"></div>
+        <div class="campo">
+            <label for="token">Token de acesso do GitHub</label>
 
-        <h3>Conexão com GitHub</h3>
+            <input
+                type="password"
+                id="token"
+                autocomplete="off"
+                placeholder="Cole seu token aqui">
 
-        <label for="token">Token do GitHub</label>
+            <button type="button" id="limparToken" class="secundario">
+                APAGAR TOKEN SALVO
+            </button>
+        </div>
 
-        <input
-            type="password"
-            id="token"
-            placeholder="Token salvo neste navegador"
-            autocomplete="off"
-        >
-
-        <button id="limparToken" class="botao-secundario" type="button">
-            APAGAR TOKEN SALVO
-        </button>
-
-        <p class="aviso">
-            O token é armazenado neste navegador. Utilize somente em
-            dispositivo confiável.
-        </p>
-
-        <button id="publicar" disabled>
+        <button id="publicar" type="button" disabled>
             PUBLICAR CARDÁPIO
         </button>
 
         <div class="separador"></div>
 
-        <h3>Excluir publicação</h3>
+        <h2>Gerenciar publicação</h2>
 
-        <p class="descricao">
-            Remove o cardápio publicado e os arquivos antigos de imagem
-            e PDF armazenados na pasta do projeto.
-        </p>
-
-        <button id="excluir" class="botao-excluir" type="button">
+        <button
+            id="excluir"
+            class="botao-excluir"
+            type="button">
             EXCLUIR CARDÁPIO PUBLICADO
         </button>
 
-        <div id="status" role="status"></div>
+        <p id="status" role="status" aria-live="polite">
+            Aguardando ação...
+        </p>
 
-        <a class="link-publico" href="../" target="_blank" rel="noopener">
+        <a
+            class="link-publico"
+            href="../"
+            target="_blank"
+            rel="noopener">
             VISUALIZAR CARDÁPIO PÚBLICO
         </a>
 
@@ -86,10 +83,10 @@
 </main>
 
 <footer>
-    CHAVES BURGUER • Administração
+    CHAVES BURGUER © <span id="ano"></span>
 </footer>
 
-<script src="script.js"></script>
+<script src="script.js?v=3"></script>
 
 </body>
 </html>
