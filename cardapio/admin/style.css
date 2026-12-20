@@ -43,12 +43,7 @@ main {
     padding: 25px;
 }
 
-h2 {
-    color: #e5bd62;
-    margin-bottom: 12px;
-}
-
-h3 {
+h2, h3 {
     color: #e5bd62;
     margin-bottom: 12px;
 }
@@ -135,6 +130,11 @@ button.botao-secundario {
     border: 1px solid #555555;
     padding: 12px;
     font-size: 12px;
+}
+
+button.botao-excluir {
+    background: #a52a2a;
+    color: #ffffff;
 }
 
 #status {

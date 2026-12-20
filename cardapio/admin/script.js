@@ -5,6 +5,7 @@ const campoArquivo = document.getElementById("arquivo");
 const campoToken = document.getElementById("token");
 
 const botaoPublicar = document.getElementById("publicar");
+const botaoExcluir = document.getElementById("excluir");
 const botaoLimparToken = document.getElementById("limparToken");
 
 const status = document.getElementById("status");
@@ -17,15 +18,21 @@ let arquivoSelecionado = null;
 let tipoSelecionado = null;
 let urlPreview = null;
 
-// Recupera token salvo neste navegador
+const ARQUIVOS_CARDAPIO = [
+    "cardapio/cardapio.png",
+    "cardapio/cardapio.jpg",
+    "cardapio/cardapio.pdf"
+];
+
+// Recupera token
 try {
     campoToken.value =
         localStorage.getItem("chaves_burguer_token") || "";
 } catch (erro) {
-    console.warn("Não foi possível acessar o armazenamento local.");
+    console.warn("Armazenamento local indisponível.");
 }
 
-// Salva token automaticamente
+// Salva token
 campoToken.addEventListener("input", () => {
     try {
         localStorage.setItem(
@@ -33,17 +40,20 @@ campoToken.addEventListener("input", () => {
             campoToken.value.trim()
         );
     } catch (erro) {
-        mostrarStatus("Não foi possível salvar o token neste navegador.");
+        mostrarStatus("Não foi possível salvar o token.");
     }
 });
 
-// Apaga token salvo
+// Apaga token
 botaoLimparToken.addEventListener("click", () => {
     localStorage.removeItem("chaves_burguer_token");
     campoToken.value = "";
-
     mostrarStatus("Token apagado deste navegador.");
 });
+
+function mostrarStatus(mensagem) {
+    status.textContent = mensagem;
+}
 
 // Pré-visualização
 campoArquivo.addEventListener("change", () => {
@@ -61,10 +71,8 @@ campoArquivo.addEventListener("change", () => {
 
     const tipo = arquivoSelecionado.type;
 
-    if (
-        !["image/png", "image/jpeg", "application/pdf"].includes(tipo)
-    ) {
-        mostrarStatus("Formato inválido. Escolha PNG, JPG ou PDF.");
+    if (!["image/png", "image/jpeg", "application/pdf"].includes(tipo)) {
+        mostrarStatus("Formato inválido. Use PNG, JPG ou PDF.");
         campoArquivo.value = "";
         arquivoSelecionado = null;
         return;
@@ -77,8 +85,7 @@ campoArquivo.addEventListener("change", () => {
         return;
     }
 
-    tipoSelecionado =
-        tipo === "application/pdf" ? "pdf" : "imagem";
+    tipoSelecionado = tipo === "application/pdf" ? "pdf" : "imagem";
 
     urlPreview = URL.createObjectURL(arquivoSelecionado);
 
@@ -98,11 +105,7 @@ campoArquivo.addEventListener("change", () => {
     mostrarStatus("Arquivo pronto para publicação.");
 });
 
-function mostrarStatus(mensagem) {
-    status.textContent = mensagem;
-}
-
-// Converte arquivo em Base64
+// Base64 do arquivo
 function converterBase64(arquivo) {
     return new Promise((resolve, reject) => {
         const leitor = new FileReader();
@@ -119,10 +122,9 @@ function converterBase64(arquivo) {
     });
 }
 
-// Converte texto para Base64
+// Base64 de texto
 function textoParaBase64(texto) {
     const bytes = new TextEncoder().encode(texto);
-
     let binario = "";
 
     bytes.forEach(byte => {
@@ -132,11 +134,21 @@ function textoParaBase64(texto) {
     return btoa(binario);
 }
 
-// Comunicação com GitHub
+// Decodifica conteúdo Base64 do GitHub
+function base64ParaTexto(base64) {
+    const binario = atob(base64.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(
+        binario,
+        caractere => caractere.charCodeAt(0)
+    );
+
+    return new TextDecoder().decode(bytes);
+}
+
+// Requisição GitHub
 async function requisicaoGitHub(url, token, opcoes = {}) {
     const resposta = await fetch(url, {
         ...opcoes,
-
         headers: {
             "Accept": "application/vnd.github+json",
             "Authorization": `Bearer ${token}`,
@@ -153,28 +165,29 @@ async function requisicaoGitHub(url, token, opcoes = {}) {
         );
 
         erro.status = resposta.status;
-
         throw erro;
     }
 
     return dados;
 }
 
-// Consulta arquivo existente
-async function obterSHA(caminho, token, branch) {
-    const url =
+// Endereço da API de conteúdo
+function urlArquivo(caminho, branch) {
+    return (
         `https://api.github.com/repos/${DONO}/${REPOSITORIO}` +
-        `/contents/${caminho}?ref=${encodeURIComponent(branch)}`;
+        `/contents/${caminho}?ref=${encodeURIComponent(branch)}`
+    );
+}
 
+// Consulta arquivo
+async function consultarArquivo(caminho, token, branch) {
     try {
-        const dados = await requisicaoGitHub(url, token);
-        return dados.sha;
-
+        return await requisicaoGitHub(
+            urlArquivo(caminho, branch),
+            token
+        );
     } catch (erro) {
-        if (erro.status === 404) {
-            return null;
-        }
-
+        if (erro.status === 404) return null;
         throw erro;
     }
 }
@@ -191,7 +204,7 @@ async function enviarArquivo(
         `https://api.github.com/repos/${DONO}/${REPOSITORIO}` +
         `/contents/${caminho}`;
 
-    const sha = await obterSHA(caminho, token, branch);
+    const existente = await consultarArquivo(caminho, token, branch);
 
     const corpo = {
         message: mensagem,
@@ -199,22 +212,61 @@ async function enviarArquivo(
         branch
     };
 
-    if (sha) {
-        corpo.sha = sha;
+    if (existente) {
+        corpo.sha = existente.sha;
     }
 
     return requisicaoGitHub(url, token, {
         method: "PUT",
-
         headers: {
             "Content-Type": "application/json"
         },
-
         body: JSON.stringify(corpo)
     });
 }
 
-// Publicação
+// Exclui arquivo do GitHub
+async function excluirArquivo(caminho, token, branch) {
+    const existente = await consultarArquivo(caminho, token, branch);
+
+    if (!existente) {
+        return false;
+    }
+
+    const url =
+        `https://api.github.com/repos/${DONO}/${REPOSITORIO}` +
+        `/contents/${caminho}`;
+
+    await requisicaoGitHub(url, token, {
+        method: "DELETE",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            message: `Remove ${caminho} do cardápio Chaves Burguer`,
+            sha: existente.sha,
+            branch
+        })
+    });
+
+    return true;
+}
+
+// Obtém repositório e branch
+async function obterRepositorio(token) {
+    const url =
+        `https://api.github.com/repos/${DONO}/${REPOSITORIO}`;
+
+    const dados = await requisicaoGitHub(url, token);
+
+    if (!dados.default_branch) {
+        throw new Error("Branch principal não encontrada.");
+    }
+
+    return dados.default_branch;
+}
+
+// PUBLICAR CARDÁPIO
 botaoPublicar.addEventListener("click", async () => {
     const token = campoToken.value.trim();
 
@@ -225,27 +277,16 @@ botaoPublicar.addEventListener("click", async () => {
 
     if (!token) {
         mostrarStatus("Informe seu token do GitHub.");
-        campoToken.focus();
         return;
     }
 
     botaoPublicar.disabled = true;
+    botaoExcluir.disabled = true;
 
     try {
         mostrarStatus("Conectando ao GitHub...");
 
-        const apiBase =
-            `https://api.github.com/repos/${DONO}/${REPOSITORIO}`;
-
-        const repositorio = await requisicaoGitHub(apiBase, token);
-
-        const branch = repositorio.default_branch;
-
-        if (!branch) {
-            throw new Error("Não foi possível identificar a branch principal.");
-        }
-
-        mostrarStatus("Preparando o arquivo...");
+        const branch = await obterRepositorio(token);
 
         const extensao =
             tipoSelecionado === "pdf"
@@ -259,43 +300,49 @@ botaoPublicar.addEventListener("click", async () => {
 
         const conteudo = await converterBase64(arquivoSelecionado);
 
-        mostrarStatus("Enviando a arte para o GitHub...");
+        mostrarStatus("Enviando nova arte...");
 
+        // Publica a nova arte
         await enviarArquivo(
             caminhoArquivo,
             conteudo,
-            "Atualiza cardápio do Chaves Burguer",
+            "Atualiza cardápio Chaves Burguer",
             token,
             branch
         );
 
+        // Atualiza configuração
         const configuracao = {
             arquivo: nomeArquivo,
             tipo: tipoSelecionado,
             atualizadoEm: new Date().toISOString()
         };
 
-        mostrarStatus("Atualizando o cardápio público...");
-
         await enviarArquivo(
             "cardapio/cardapio.json",
             textoParaBase64(
                 JSON.stringify(configuracao, null, 2)
             ),
-            "Atualiza configuração do cardápio Chaves Burguer",
+            "Atualiza configuração do cardápio",
             token,
             branch
         );
 
+        // Remove formatos antigos, mantendo o recém-publicado
+        for (const caminho of ARQUIVOS_CARDAPIO) {
+            if (caminho !== caminhoArquivo) {
+                await excluirArquivo(caminho, token, branch);
+            }
+        }
+
         mostrarStatus(
-            "Cardápio publicado com sucesso! " +
-            "Aguarde alguns instantes para a atualização do site."
+            "Cardápio publicado com sucesso! A atualização pode levar " +
+            "alguns instantes para aparecer no site."
         );
 
         campoArquivo.value = "";
         arquivoSelecionado = null;
         tipoSelecionado = null;
-
         preview.hidden = true;
 
         if (urlPreview) {
@@ -307,6 +354,92 @@ botaoPublicar.addEventListener("click", async () => {
         mostrarStatus("Erro ao publicar: " + erro.message);
 
     } finally {
+        botaoPublicar.disabled = !arquivoSelecionado;
+        botaoExcluir.disabled = false;
+    }
+});
+
+// EXCLUIR CARDÁPIO PUBLICADO
+botaoExcluir.addEventListener("click", async () => {
+    const token = campoToken.value.trim();
+
+    if (!token) {
+        mostrarStatus("Informe seu token do GitHub.");
+        return;
+    }
+
+    const confirmar = confirm(
+        "ATENÇÃO!\n\n" +
+        "Deseja realmente excluir o cardápio publicado?\n\n" +
+        "O site ficará sem cardápio até uma nova publicação."
+    );
+
+    if (!confirmar) return;
+
+    botaoExcluir.disabled = true;
+    botaoPublicar.disabled = true;
+
+    try {
+        mostrarStatus("Conectando ao GitHub...");
+
+        const branch = await obterRepositorio(token);
+
+        // Primeiro desativa a publicação pública
+        const configAtual = await consultarArquivo(
+            "cardapio/cardapio.json",
+            token,
+            branch
+        );
+
+        const configuracaoVazia = {
+            arquivo: "",
+            tipo: "",
+            atualizadoEm: ""
+        };
+
+        await enviarArquivo(
+            "cardapio/cardapio.json",
+            textoParaBase64(
+                JSON.stringify(configuracaoVazia, null, 2)
+            ),
+            "Remove publicação do cardápio Chaves Burguer",
+            token,
+            branch
+        );
+
+        // Depois exclui os arquivos de imagem e PDF
+        let removidos = 0;
+
+        for (const caminho of ARQUIVOS_CARDAPIO) {
+            const removido = await excluirArquivo(
+                caminho,
+                token,
+                branch
+            );
+
+            if (removido) removidos++;
+        }
+
+        mostrarStatus(
+            `Cardápio excluído! ${removidos} arquivo(s) removido(s). ` +
+            "O site público ficará sem cardápio até a próxima publicação."
+        );
+
+        campoArquivo.value = "";
+        arquivoSelecionado = null;
+        tipoSelecionado = null;
+        preview.hidden = true;
+
+        if (urlPreview) {
+            URL.revokeObjectURL(urlPreview);
+            urlPreview = null;
+        }
+
+    } catch (erro) {
+        mostrarStatus("Erro ao excluir: " + erro.message);
+
+    } finally {
+        botaoExcluir.disabled = false;
         botaoPublicar.disabled = !arquivoSelecionado;
     }
 });

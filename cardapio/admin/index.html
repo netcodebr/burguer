@@ -4,106 +4,92 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111111">
-
     <title>Painel Administrativo | Chaves Burguer</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <header>
-        <h1>CHAVES BURGUER</h1>
-        <p>Painel administrativo</p>
-    </header>
+<header>
+    <h1>CHAVES BURGUER</h1>
+    <p>Painel administrativo</p>
+</header>
 
-    <main>
+<main>
+    <section class="painel">
 
-        <section class="painel">
+        <h2>Gerenciar cardápio</h2>
 
-            <h2>Atualizar cardápio</h2>
+        <p class="descricao">
+            Publique uma nova arte ou exclua o cardápio atualmente publicado.
+        </p>
 
-            <p class="descricao">
-                Selecione a nova arte exportada do Canva.
-                Confira a prévia e publique.
-            </p>
+        <label for="arquivo">Selecionar novo cardápio</label>
 
-            <label for="arquivo">Arquivo do cardápio</label>
+        <input
+            type="file"
+            id="arquivo"
+            accept="image/png,image/jpeg,application/pdf"
+        >
 
-            <input
-                type="file"
-                id="arquivo"
-                accept="image/png,image/jpeg,application/pdf"
-            >
+        <div id="preview" class="preview" hidden>
+            <h3>Pré-visualização</h3>
+            <img id="previewImagem" alt="Prévia do cardápio" hidden>
+            <iframe id="previewPDF" title="Prévia do PDF" hidden></iframe>
+        </div>
 
-            <div id="preview" class="preview" hidden>
+        <div class="separador"></div>
 
-                <h3>Pré-visualização</h3>
+        <h3>Conexão com GitHub</h3>
 
-                <img
-                    id="previewImagem"
-                    alt="Prévia do cardápio"
-                    hidden
-                >
+        <label for="token">Token do GitHub</label>
 
-                <iframe
-                    id="previewPDF"
-                    title="Prévia do PDF"
-                    hidden
-                ></iframe>
+        <input
+            type="password"
+            id="token"
+            placeholder="Token salvo neste navegador"
+            autocomplete="off"
+        >
 
-            </div>
+        <button id="limparToken" class="botao-secundario" type="button">
+            APAGAR TOKEN SALVO
+        </button>
 
-            <div class="separador"></div>
+        <p class="aviso">
+            O token é armazenado neste navegador. Utilize somente em
+            dispositivo confiável.
+        </p>
 
-            <h3>Conexão com o GitHub</h3>
+        <button id="publicar" disabled>
+            PUBLICAR CARDÁPIO
+        </button>
 
-            <p class="descricao">
-                O token será salvo somente neste navegador
-                para facilitar as próximas publicações.
-            </p>
+        <div class="separador"></div>
 
-            <label for="token">Token do GitHub</label>
+        <h3>Excluir publicação</h3>
 
-            <input
-                type="password"
-                id="token"
-                placeholder="Cole seu token aqui"
-                autocomplete="off"
-            >
+        <p class="descricao">
+            Remove o cardápio publicado e os arquivos antigos de imagem
+            e PDF armazenados na pasta do projeto.
+        </p>
 
-            <button id="limparToken" class="botao-secundario" type="button">
-                APAGAR TOKEN SALVO
-            </button>
+        <button id="excluir" class="botao-excluir" type="button">
+            EXCLUIR CARDÁPIO PUBLICADO
+        </button>
 
-            <p class="aviso">
-                Não compartilhe este computador com pessoas não autorizadas.
-                O token fica armazenado no navegador.
-            </p>
+        <div id="status" role="status"></div>
 
-            <button id="publicar" disabled>
-                PUBLICAR CARDÁPIO
-            </button>
+        <a class="link-publico" href="../" target="_blank" rel="noopener">
+            VISUALIZAR CARDÁPIO PÚBLICO
+        </a>
 
-            <div id="status" role="status"></div>
+    </section>
+</main>
 
-            <a
-                class="link-publico"
-                href="../"
-                target="_blank"
-                rel="noopener"
-            >
-                VISUALIZAR CARDÁPIO PÚBLICO
-            </a>
+<footer>
+    CHAVES BURGUER • Administração
+</footer>
 
-        </section>
-
-    </main>
-
-    <footer>
-        CHAVES BURGUER • Administração
-    </footer>
-
-    <script src="script.js"></script>
+<script src="script.js"></script>
 
 </body>
 </html>
