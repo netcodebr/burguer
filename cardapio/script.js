@@ -1,19 +1,17 @@
-
-"use strict";
+const URL_CARDAPIO = "./cardapio.json";
 
 const carregando = document.getElementById("carregando");
 const erro = document.getElementById("erro");
-const area = document.getElementById("areaCardapio");
-const imagem = document.getElementById("imagemCardapio");
-const pdf = document.getElementById("pdfCardapio");
-
-document.getElementById("ano").textContent = new Date().getFullYear();
+const conteudo = document.getElementById("conteudo");
+const galeria = document.getElementById("galeriaCardapio");
+const atualizacao = document.getElementById("atualizacao");
 
 async function carregarCardapio() {
     try {
-        const resposta = await fetch("cardapio.json?v=" + Date.now(), {
-            cache: "no-store"
-        });
+        const resposta = await fetch(
+            `${URL_CARDAPIO}?t=${Date.now()}`,
+            { cache: "no-store" }
+        );
 
         if (!resposta.ok) {
             throw new Error("Não foi possível consultar o cardápio.");
@@ -23,40 +21,53 @@ async function carregarCardapio() {
 
         carregando.hidden = true;
 
-        if (!dados.arquivo || !dados.tipo) {
-            erro.textContent = "Nenhum cardápio publicado no momento.";
+        if (
+            !dados.imagens ||
+            !Array.isArray(dados.imagens) ||
+            dados.imagens.length === 0
+        ) {
+            erro.textContent = "Nosso cardápio está sendo atualizado. Volte em breve!";
             erro.hidden = false;
             return;
         }
 
-        const arquivo = encodeURIComponent(dados.arquivo);
-        const url = arquivo + "?v=" + Date.now();
+        galeria.innerHTML = "";
 
-        area.hidden = false;
+        dados.imagens.forEach((item, indice) => {
+            const imagem = document.createElement("img");
 
-        if (dados.tipo === "imagem") {
-            imagem.src = url;
-            imagem.hidden = false;
+            imagem.className = "pagina-cardapio";
+            imagem.src = `${item.arquivo}?v=${encodeURIComponent(
+                dados.atualizadoEm || "1"
+            )}`;
+            imagem.alt = `Página ${indice + 1} do cardápio Chaves Burguer`;
+            imagem.loading = indice === 0 ? "eager" : "lazy";
+            imagem.decoding = "async";
 
             imagem.onerror = () => {
-                area.hidden = true;
-                erro.textContent = "Não foi possível carregar a imagem do cardápio.";
-                erro.hidden = false;
+                imagem.remove();
             };
 
-        } else if (dados.tipo === "pdf") {
-            pdf.src = url;
-            pdf.hidden = false;
+            galeria.appendChild(imagem);
+        });
 
-        } else {
-            throw new Error("Formato de cardápio inválido.");
+        if (dados.atualizadoEm) {
+            const data = new Date(dados.atualizadoEm);
+
+            if (!Number.isNaN(data.getTime())) {
+                atualizacao.textContent =
+                    "Cardápio atualizado em " +
+                    data.toLocaleDateString("pt-BR");
+            }
         }
 
+        conteudo.hidden = false;
+
     } catch (e) {
-        carregando.hidden = true;
-        erro.textContent = e.message;
-        erro.hidden = false;
         console.error(e);
+        carregando.hidden = true;
+        erro.textContent = "Erro ao carregar o cardápio. Tente novamente.";
+        erro.hidden = false;
     }
 }
 

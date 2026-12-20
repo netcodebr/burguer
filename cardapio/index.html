@@ -1,42 +1,35 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111111">
-    <meta name="description" content="Confira o cardápio oficial do Chaves Burguer.">
     <title>Cardápio | Chaves Burguer</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <header class="topo">
-        <div class="logo">CHAVES <span>BURGUER</span></div>
-        <p>O sabor que conquista!</p>
+        <h1>CHAVES <span>BURGUER</span></h1>
+        <p>Nosso cardápio</p>
     </header>
 
     <main>
         <div id="carregando" class="mensagem">
-            Carregando cardápio...
+            Carregando nosso cardápio...
         </div>
 
-        <div id="erro" class="mensagem" hidden>
+        <div id="erro" class="mensagem erro" hidden>
             Não foi possível carregar o cardápio.
         </div>
 
-        <section id="areaCardapio" hidden>
-            <img id="imagemCardapio" alt="Cardápio Chaves Burguer" hidden>
-
-            <iframe
-                id="pdfCardapio"
-                title="Cardápio Chaves Burguer em PDF"
-                hidden>
-            </iframe>
+        <section id="conteudo" hidden>
+            <div id="galeriaCardapio" class="galeria"></div>
+            <p id="atualizacao" class="atualizacao"></p>
         </section>
     </main>
 
     <footer>
-        <p>CHAVES BURGUER © <span id="ano"></span></p>
+        <p>CHAVES BURGUER</p>
     </footer>
 
     <script src="script.js"></script>

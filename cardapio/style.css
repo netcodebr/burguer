@@ -1,96 +1,123 @@
-
 * {
     box-sizing: border-box;
 }
 
+html {
+    width: 100%;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+}
+
 body {
     margin: 0;
+    width: 100%;
+    min-height: 100vh;
     background: #111;
     color: #fff;
-    font-family: Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
 .topo {
     text-align: center;
-    padding: 25px 15px;
-    background: #181818;
+    padding: 25px 15px 20px;
+    background: #171717;
     border-bottom: 2px solid #d6a52b;
 }
 
-.logo {
-    font-size: 30px;
+.topo h1 {
+    margin: 0;
+    font-size: clamp(25px, 6vw, 38px);
     font-weight: 900;
     letter-spacing: 2px;
 }
 
-.logo span {
-    color: #d6a52b;
+.topo h1 span {
+    color: #e6b83f;
 }
 
 .topo p {
-    color: #bbb;
-    margin-bottom: 0;
+    margin: 8px 0 0;
+    color: #ccc;
+    font-size: 15px;
 }
 
 main {
     width: 100%;
-    max-width: 1100px;
-    margin: auto;
-    padding: 20px;
-    min-height: 65vh;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 12px 35px;
 }
 
 .mensagem {
+    padding: 35px 15px;
     text-align: center;
-    padding: 50px 15px;
     color: #ddd;
+    font-size: 16px;
 }
 
-#areaCardapio {
+.erro {
+    color: #ff7777;
+}
+
+.galeria {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
     width: 100%;
 }
 
-#imagemCardapio {
+.pagina-cardapio {
     display: block;
     width: 100%;
+    max-width: 100%;
     height: auto;
-    margin: auto;
-    border-radius: 8px;
+    object-fit: contain;
+    border-radius: 5px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
 
-#pdfCardapio {
-    display: block;
-    width: 100%;
-    height: 100vh;
-    min-height: 700px;
-    border: none;
-    background: #fff;
-    border-radius: 8px;
+.atualizacao {
+    margin: 22px 0 0;
+    text-align: center;
+    color: #888;
+    font-size: 12px;
+}
+
+footer {
+    padding: 20px 10px;
+    text-align: center;
+    color: #aaa;
+    font-size: 12px;
+    letter-spacing: 2px;
+    background: #171717;
+    border-top: 1px solid #333;
 }
 
 [hidden] {
     display: none !important;
 }
 
-footer {
-    text-align: center;
-    padding: 22px;
-    color: #888;
-    background: #181818;
-    border-top: 1px solid #333;
-}
-
 @media (max-width: 600px) {
+    .topo {
+        padding: 20px 10px 16px;
+    }
+
     main {
-        padding: 10px;
+        padding: 12px 0 25px;
     }
 
-    .logo {
-        font-size: 25px;
+    .galeria {
+        gap: 5px;
     }
 
-    #pdfCardapio {
-        height: 85vh;
-        min-height: 550px;
+    .pagina-cardapio {
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .atualizacao {
+        padding: 0 12px;
     }
 }
