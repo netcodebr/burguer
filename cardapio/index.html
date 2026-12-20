@@ -1,1 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111111">
+    <meta name="description" content="Confira o cardápio do Açaí da Vila.">
+    <title>Cardápio | Açaí da Vila</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
+    <header class="topo">
+        <div class="marca">AÇAÍ DA VILA</div>
+        <span>Nosso cardápio</span>
+    </header>
+
+    <main>
+        <div id="carregando" class="mensagem">
+            Carregando nosso cardápio...
+        </div>
+
+        <div id="erro" class="mensagem" hidden>
+            Nosso cardápio está sendo atualizado.
+            Volte em instantes!
+        </div>
+
+        <div id="conteudo" hidden>
+            <img id="imagemCardapio" alt="Cardápio Açaí da Vila" hidden>
+
+            <div id="visualizadorPDF" hidden>
+                <iframe id="pdfCardapio" title="Cardápio em PDF"></iframe>
+                <a id="abrirPDF" target="_blank" rel="noopener">
+                    Abrir cardápio em outra janela
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <span>AÇAÍ DA VILA</span>
+        <small>Feito com carinho para você 💜</small>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
