@@ -9,6 +9,7 @@ const CONFIG = {
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
 
 const elementos = {
+  formToken: document.getElementById("formToken"),
   token: document.getElementById("token"),
   mostrarToken: document.getElementById("mostrarToken"),
   salvarToken: document.getElementById("salvarToken"),
@@ -31,6 +32,10 @@ let token = sessionStorage.getItem("chaves_github_token") || "";
 let arquivosSelecionados = [];
 
 elementos.token.value = token;
+
+// --------------------------------------------------
+// STATUS E PROGRESSO
+// --------------------------------------------------
 
 function atualizarStatus(titulo, detalhe, tipo = "normal") {
   elementos.statusTexto.textContent = titulo;
@@ -59,9 +64,13 @@ function esconderProgresso() {
   elementos.progressoContainer.hidden = true;
 }
 
+// --------------------------------------------------
+// GITHUB
+// --------------------------------------------------
+
 function obterCabecalhos() {
   if (!token) {
-    throw new Error("Informe seu token do GitHub primeiro.");
+    throw new Error("Informe seu token do GitHub.");
   }
 
   return {
@@ -69,12 +78,6 @@ function obterCabecalhos() {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28"
   };
-}
-
-function validarToken() {
-  if (!token) {
-    throw new Error("Informe e utilize seu token do GitHub.");
-  }
 }
 
 async function requisicaoGitHub(url, opcoes = {}) {
@@ -87,7 +90,7 @@ async function requisicaoGitHub(url, opcoes = {}) {
   });
 
   if (!resposta.ok) {
-    let mensagem = `Erro do GitHub (${resposta.status}).`;
+    let mensagem = `Erro do GitHub: HTTP ${resposta.status}`;
 
     try {
       const dados = await resposta.json();
@@ -96,10 +99,15 @@ async function requisicaoGitHub(url, opcoes = {}) {
       // Mantém a mensagem padrão.
     }
 
-    throw new Error(mensagem);
+    const erro = new Error(mensagem);
+    erro.status = resposta.status;
+
+    throw erro;
   }
 
-  if (resposta.status === 204) return null;
+  if (resposta.status === 204) {
+    return null;
+  }
 
   return resposta.json();
 }
@@ -113,26 +121,68 @@ function urlArquivo(nome) {
   return `${API}/${caminhoSeguro}`;
 }
 
+// Verifica se o token realmente consegue acessar o repositório.
+async function garantirConexao() {
+  token = elementos.token.value.trim();
+
+  if (!token) {
+    throw new Error("Cole seu token do GitHub antes de continuar.");
+  }
+
+  atualizarStatus(
+    "Verificando conexão...",
+    "Validando o token e o acesso ao repositório."
+  );
+
+  await requisicaoGitHub(`${API}?ref=${CONFIG.branch}`);
+
+  sessionStorage.setItem("chaves_github_token", token);
+
+  atualizarStatus(
+    "Conexão confirmada!",
+    "Acesso ao repositório autorizado.",
+    "sucesso"
+  );
+}
+
+// Consulta um arquivo individual.
+// O 404 significa arquivo inexistente, desde que a conexão
+// com o repositório já tenha sido validada.
 async function consultarArquivo(nome) {
   try {
     return await requisicaoGitHub(
       `${urlArquivo(nome)}?ref=${CONFIG.branch}`
     );
   } catch (erro) {
-    if (erro.message.includes("(404)")) return null;
+    if (erro.status === 404) {
+      return null;
+    }
+
     throw erro;
   }
 }
 
+// --------------------------------------------------
+// LEITURA E GRAVAÇÃO DO JSON
+// --------------------------------------------------
+
 async function lerJsonPublicado() {
   const arquivo = await consultarArquivo(CONFIG.arquivoJson);
 
-  if (!arquivo) return [];
+  if (!arquivo) {
+    return [];
+  }
 
-  const conteudo = atob(arquivo.content.replace(/\n/g, ""));
-  const bytes = Uint8Array.from(conteudo, letra => letra.charCodeAt(0));
+  const conteudo = atob(
+    arquivo.content.replace(/\n/g, "")
+  );
+
+  const bytes = Uint8Array.from(
+    conteudo,
+    caractere => caractere.charCodeAt(0)
+  );
+
   const texto = new TextDecoder().decode(bytes);
-
   const dados = JSON.parse(texto);
 
   if (!Array.isArray(dados)) {
@@ -149,7 +199,9 @@ async function salvarArquivo(nome, conteudoBase64, mensagem, sha = null) {
     branch: CONFIG.branch
   };
 
-  if (sha) corpo.sha = sha;
+  if (sha) {
+    corpo.sha = sha;
+  }
 
   return requisicaoGitHub(urlArquivo(nome), {
     method: "PUT",
@@ -181,9 +233,21 @@ function converterArquivoBase64(arquivo) {
   });
 }
 
-function nomeGerenciado(nome) {
-  return /^pagina-\d{2,}\.png$/i.test(nome);
+function textoParaBase64(texto) {
+  const bytes = new TextEncoder().encode(texto);
+
+  let binario = "";
+
+  bytes.forEach(byte => {
+    binario += String.fromCharCode(byte);
+  });
+
+  return btoa(binario);
 }
+
+// --------------------------------------------------
+// SELEÇÃO DE IMAGENS
+// --------------------------------------------------
 
 function ordenarArquivos(lista) {
   return [...lista].sort((a, b) => {
@@ -199,12 +263,14 @@ function atualizarInterfaceArquivos() {
   elementos.totalSelecionadas.textContent =
     `${arquivosSelecionados.length} imagens`;
 
-  elementos.publicar.disabled = arquivosSelecionados.length === 0;
+  elementos.publicar.disabled =
+    arquivosSelecionados.length === 0;
 
   if (arquivosSelecionados.length === 0) {
     const vazio = document.createElement("p");
     vazio.className = "vazio";
     vazio.textContent = "Nenhuma imagem selecionada.";
+
     elementos.listaArquivos.appendChild(vazio);
     return;
   }
@@ -228,6 +294,7 @@ function atualizarInterfaceArquivos() {
     });
 
     linha.append(nome, remover);
+
     elementos.listaArquivos.appendChild(linha);
   });
 }
@@ -249,12 +316,13 @@ function adicionarArquivos(lista) {
   }
 
   const validos = novos.filter(arquivo => {
-    return arquivo.type === "image/png" ||
-      arquivo.name.toLowerCase().endsWith(".png");
+    return (
+      arquivo.type === "image/png" ||
+      arquivo.name.toLowerCase().endsWith(".png")
+    );
   });
 
   const combinados = [...arquivosSelecionados, ...validos];
-
   const unicos = new Map();
 
   combinados.forEach(arquivo => {
@@ -272,6 +340,7 @@ elementos.arquivos.addEventListener("change", evento => {
   evento.target.value = "";
 });
 
+// Arrastar e soltar imagens.
 const areaUpload = document.querySelector(".area-upload");
 
 areaUpload.addEventListener("dragover", evento => {
@@ -286,47 +355,36 @@ areaUpload.addEventListener("dragleave", () => {
 areaUpload.addEventListener("drop", evento => {
   evento.preventDefault();
   areaUpload.classList.remove("arrastando");
+
   adicionarArquivos(evento.dataTransfer.files);
+});
+
+// --------------------------------------------------
+// CONTROLES DO TOKEN
+// --------------------------------------------------
+
+elementos.formToken.addEventListener("submit", evento => {
+  evento.preventDefault();
 });
 
 elementos.mostrarToken.addEventListener("click", () => {
   const visivel = elementos.token.type === "text";
 
   elementos.token.type = visivel ? "password" : "text";
-  elementos.mostrarToken.textContent = visivel ? "Mostrar" : "Ocultar";
+
+  elementos.mostrarToken.textContent =
+    visivel ? "Mostrar" : "Ocultar";
 });
 
 elementos.salvarToken.addEventListener("click", async () => {
-  token = elementos.token.value.trim();
-
-  if (!token) {
-    atualizarStatus(
-      "Token não informado",
-      "Cole seu token do GitHub no campo acima.",
-      "erro"
-    );
-    return;
-  }
-
-  sessionStorage.setItem("chaves_github_token", token);
-
   try {
-    atualizarStatus("Verificando acesso...", "Consultando o repositório.");
-
-    await requisicaoGitHub(
-      `${API}?ref=${CONFIG.branch}`
-    );
-
-    atualizarStatus(
-      "Conexão realizada!",
-      "O token tem acesso ao repositório.",
-      "sucesso"
-    );
+    await garantirConexao();
 
     await carregarListaPublicada();
+
   } catch (erro) {
     atualizarStatus(
-      "Não foi possível conectar",
+      "Falha na conexão",
       erro.message,
       "erro"
     );
@@ -335,29 +393,39 @@ elementos.salvarToken.addEventListener("click", async () => {
 
 elementos.sair.addEventListener("click", () => {
   token = "";
+
   elementos.token.value = "";
+
   sessionStorage.removeItem("chaves_github_token");
 
   atualizarStatus(
-    "Token removido da sessão",
-    "Informe novamente o token para publicar alterações.",
+    "Token removido",
+    "Informe novamente seu token para publicar.",
     "normal"
   );
 });
+
+// --------------------------------------------------
+// LISTAGEM DOS ARQUIVOS PUBLICADOS
+// --------------------------------------------------
+
+function nomeGerenciado(nome) {
+  return /^pagina-\d{2,}\.png$/i.test(nome);
+}
 
 async function listarArquivosRaiz() {
   const resultado = await requisicaoGitHub(
     `${API}?ref=${CONFIG.branch}`
   );
 
-  return resultado.filter(item =>
-    item.type === "file" && nomeGerenciado(item.name)
-  );
+  return resultado.filter(item => {
+    return item.type === "file" && nomeGerenciado(item.name);
+  });
 }
 
 async function carregarListaPublicada() {
   try {
-    validarToken();
+    await garantirConexao();
 
     elementos.cardapioAtual.replaceChildren();
 
@@ -367,6 +435,7 @@ async function carregarListaPublicada() {
       const vazio = document.createElement("p");
       vazio.className = "vazio";
       vazio.textContent = "Nenhuma página cadastrada no cardápio.";
+
       elementos.cardapioAtual.appendChild(vazio);
       return;
     }
@@ -383,6 +452,7 @@ async function carregarListaPublicada() {
       arquivo.textContent = item.arquivo;
 
       linha.append(nome, arquivo);
+
       elementos.cardapioAtual.appendChild(linha);
     });
 
@@ -395,22 +465,40 @@ async function carregarListaPublicada() {
   }
 }
 
-elementos.atualizarLista.addEventListener("click", carregarListaPublicada);
+elementos.atualizarLista.addEventListener(
+  "click",
+  carregarListaPublicada
+);
+
+// --------------------------------------------------
+// EXCLUSÃO DE IMAGENS ANTIGAS
+// --------------------------------------------------
 
 async function excluirArquivo(nome) {
+  // Só permite excluir arquivos com o padrão gerenciado.
+  if (!nomeGerenciado(nome)) {
+    return;
+  }
+
   const arquivo = await consultarArquivo(nome);
 
-  if (!arquivo) return;
+  if (!arquivo) {
+    return;
+  }
 
   await requisicaoGitHub(urlArquivo(nome), {
     method: "DELETE",
     body: JSON.stringify({
-      message: `Remover arquivo antigo ${nome}`,
+      message: `Remover imagem antiga ${nome}`,
       sha: arquivo.sha,
       branch: CONFIG.branch
     })
   });
 }
+
+// --------------------------------------------------
+// PUBLICAÇÃO DO CARDÁPIO
+// --------------------------------------------------
 
 async function publicarCardapio() {
   if (arquivosSelecionados.length === 0) {
@@ -427,26 +515,35 @@ async function publicarCardapio() {
     "O cardápio atual será substituído pelas imagens selecionadas."
   );
 
-  if (!confirmado) return;
+  if (!confirmado) {
+    return;
+  }
 
   elementos.publicar.disabled = true;
   elementos.atualizarLista.disabled = true;
   elementos.salvarToken.disabled = true;
 
+  esconderProgresso();
+
   try {
-    validarToken();
+    // Agora o token é lido e validado automaticamente.
+    await garantirConexao();
 
     atualizarStatus(
       "Preparando publicação...",
-      "Consultando os arquivos atuais do repositório."
+      "Consultando as imagens atuais do repositório."
     );
 
     const antigos = await listarArquivosRaiz();
-
     const novosItens = [];
 
-    for (let indice = 0; indice < arquivosSelecionados.length; indice++) {
+    for (
+      let indice = 0;
+      indice < arquivosSelecionados.length;
+      indice++
+    ) {
       const arquivo = arquivosSelecionados[indice];
+
       const numero = String(indice + 1).padStart(2, "0");
       const nome = `pagina-${numero}.png`;
 
@@ -456,6 +553,9 @@ async function publicarCardapio() {
       );
 
       const base64 = await converterArquivoBase64(arquivo);
+
+      // Se o arquivo já existir, obtém o SHA para substituí-lo.
+      // Se não existir, o 404 é tratado como arquivo novo.
       const existente = await consultarArquivo(nome);
 
       await salvarArquivo(
@@ -480,19 +580,18 @@ async function publicarCardapio() {
       );
     }
 
+    // Atualiza o JSON depois que todas as imagens foram enviadas.
     atualizarStatus(
       "Atualizando cardápio...",
       "Salvando a lista de imagens no cardapio.json."
     );
 
     const json = JSON.stringify(novosItens, null, 2);
-    const base64Json = btoa(
-      Array.from(new TextEncoder().encode(json))
-        .map(byte => String.fromCharCode(byte))
-        .join("")
-    );
+    const base64Json = textoParaBase64(json);
 
-    const jsonExistente = await consultarArquivo(CONFIG.arquivoJson);
+    const jsonExistente = await consultarArquivo(
+      CONFIG.arquivoJson
+    );
 
     await salvarArquivo(
       CONFIG.arquivoJson,
@@ -501,9 +600,15 @@ async function publicarCardapio() {
       jsonExistente?.sha || null
     );
 
-    atualizarProgresso(95, "Cardápio atualizado. Limpando imagens antigas.");
+    atualizarProgresso(
+      95,
+      "Cardápio atualizado. Removendo imagens antigas."
+    );
 
-    const nomesNovos = new Set(novosItens.map(item => item.arquivo));
+    // Só apaga imagens antigas depois que o JSON foi salvo.
+    const nomesNovos = new Set(
+      novosItens.map(item => item.arquivo)
+    );
 
     for (const antigo of antigos) {
       if (!nomesNovos.has(antigo.name)) {
@@ -525,7 +630,7 @@ async function publicarCardapio() {
     );
 
   } catch (erro) {
-    console.error(erro);
+    console.error("Erro na publicação:", erro);
 
     atualizarStatus(
       "Falha na publicação",
@@ -534,19 +639,33 @@ async function publicarCardapio() {
     );
 
   } finally {
-    elementos.publicar.disabled = arquivosSelecionados.length === 0;
+    elementos.publicar.disabled =
+      arquivosSelecionados.length === 0;
+
     elementos.atualizarLista.disabled = false;
     elementos.salvarToken.disabled = false;
   }
 }
 
-elementos.publicar.addEventListener("click", publicarCardapio);
+elementos.publicar.addEventListener(
+  "click",
+  publicarCardapio
+);
+
+// --------------------------------------------------
+// INICIALIZAÇÃO
+// --------------------------------------------------
 
 atualizarInterfaceArquivos();
 
 if (token) {
   atualizarStatus(
     "Token encontrado nesta sessão",
-    "Clique em “Usar token nesta sessão” para verificar o acesso."
+    "O painel verificará o acesso quando você consultar ou publicar o cardápio."
+  );
+} else {
+  atualizarStatus(
+    "Aguardando conexão",
+    "Informe seu token do GitHub para começar."
   );
 }
