@@ -1,0 +1,14 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120">
+  <rect width="420" height="120" rx="18" fill="#151515"/>
+  <g transform="translate(15 12)">
+    <path d="M5 43C5 18 24 4 49 4s44 14 44 39H5Z" fill="#f5a623"/>
+    <path d="M7 49h84v10H7z" fill="#fff"/>
+    <path d="M7 65h84c-5 19-19 28-42 28S12 84 7 65Z" fill="#d96b20"/>
+    <circle cx="30" cy="25" r="3" fill="#fff"/>
+    <circle cx="49" cy="18" r="3" fill="#fff"/>
+    <circle cx="68" cy="25" r="3" fill="#fff"/>
+  </g>
+  <text x="120" y="55" font-family="Arial, sans-serif" font-size="37" font-weight="900" fill="#fff">CHAVES</text>
+  <text x="122" y="88" font-family="Arial, sans-serif" font-size="25" font-weight="900" letter-spacing="7" fill="#f5a623">BURGUER</text>
+</svg>
