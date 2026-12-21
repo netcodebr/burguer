@@ -2,23 +2,24 @@
 "use strict";
 
 /* =========================================
-   CONFIGURAÇÃO
+   CONFIGURAÇÃO FIXA DO REPOSITÓRIO
 ========================================= */
 
-const CONFIG = {
+const CONFIG = Object.freeze({
   dono: "netcodebr",
   repositorio: "burguer",
   branch: "main",
   pasta: "cardapio",
   arquivoCardapio: "cardapio.json"
-};
+});
 
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
+
 const STORAGE_TOKEN = "chaves_burguer_github_token";
 
 const $ = id => document.getElementById(id);
 
-const elementos = {
+const el = {
   formToken: $("formToken"),
   usuarioGitHub: $("usuarioGitHub"),
   token: $("token"),
@@ -41,58 +42,63 @@ let imagensSelecionadas = [];
 let publicando = false;
 
 /* =========================================
-   INTERFACE
+   CAMINHOS
+   TODOS OS ARQUIVOS FICAM EM cardapio/
 ========================================= */
 
-function mostrarStatus(elemento, mensagem, tipo = "") {
-  if (!elemento) return;
-
-  elemento.textContent = mensagem;
-  elemento.className = `status ${tipo}`;
-}
-
-function progresso(valor, mensagem) {
-  elementos.areaProgresso.hidden = false;
-  elementos.barraProgresso.style.width = `${valor}%`;
-  elementos.textoProgresso.textContent = mensagem;
-}
-
-function finalizarProgresso() {
-  elementos.areaProgresso.hidden = true;
-  elementos.barraProgresso.style.width = "0%";
-}
-
-function bloquearPublicacao(bloquear) {
-  publicando = bloquear;
-  elementos.publicar.disabled = bloquear;
-  elementos.publicar.textContent = bloquear
-    ? "Publicando..."
-    : "Publicar cardápio";
-}
-
-/* =========================================
-   CAMINHOS DO REPOSITÓRIO
-========================================= */
-
-function caminhoGitHub(nome) {
+function caminhoArquivo(nome) {
   return `${CONFIG.pasta}/${nome}`;
 }
 
-function urlArquivo(nome) {
-  const caminho = caminhoGitHub(nome)
+function caminhoCodificado(nome) {
+  return caminhoArquivo(nome)
     .split("/")
-    .map(encodeURIComponent)
+    .map(parte => encodeURIComponent(parte))
     .join("/");
+}
 
-  return `${API}/${caminho}?ref=${encodeURIComponent(CONFIG.branch)}`;
+function urlArquivo(nome) {
+  return `${API}/${caminhoCodificado(nome)}?ref=${encodeURIComponent(CONFIG.branch)}`;
 }
 
 function urlPasta() {
   return `${API}/${encodeURIComponent(CONFIG.pasta)}?ref=${encodeURIComponent(CONFIG.branch)}`;
 }
 
+function urlRaiz() {
+  return `${API}?ref=${encodeURIComponent(CONFIG.branch)}`;
+}
+
 /* =========================================
-   API GITHUB
+   INTERFACE
+========================================= */
+
+function mostrarStatus(elemento, mensagem, tipo = "") {
+  elemento.textContent = mensagem;
+  elemento.className = `status ${tipo}`;
+}
+
+function progresso(valor, mensagem) {
+  el.areaProgresso.hidden = false;
+  el.barraProgresso.style.width = `${valor}%`;
+  el.textoProgresso.textContent = mensagem;
+}
+
+function finalizarProgresso() {
+  el.areaProgresso.hidden = true;
+  el.barraProgresso.style.width = "0%";
+}
+
+function bloquearPublicacao(valor) {
+  publicando = valor;
+  el.publicar.disabled = valor;
+  el.publicar.textContent = valor
+    ? "Publicando..."
+    : "Publicar cardápio";
+}
+
+/* =========================================
+   API DO GITHUB
 ========================================= */
 
 async function requisicaoGitHub(url, opcoes = {}) {
@@ -124,6 +130,10 @@ async function requisicaoGitHub(url, opcoes = {}) {
   return dados;
 }
 
+/* =========================================
+   CONSULTAR ARQUIVO
+========================================= */
+
 async function consultarArquivo(nome) {
   try {
     return await requisicaoGitHub(urlArquivo(nome));
@@ -136,22 +146,26 @@ async function consultarArquivo(nome) {
   }
 }
 
-async function testarConexao() {
-  const arquivos = await requisicaoGitHub(urlPasta());
+/* =========================================
+   VALIDAR CONEXÃO E DESTINO
+========================================= */
 
-  if (!Array.isArray(arquivos)) {
+async function testarConexao() {
+  // Confirma que o repositório existe.
+  await requisicaoGitHub(urlRaiz());
+
+  // Confirma que a pasta cardapio existe.
+  const pasta = await requisicaoGitHub(urlPasta());
+
+  if (!Array.isArray(pasta)) {
     throw new Error("A pasta cardapio não foi encontrada.");
   }
 
   return true;
 }
 
-/* =========================================
-   CONEXÃO
-========================================= */
-
 async function garantirConexao() {
-  token = elementos.token.value.trim() ||
+  token = el.token.value.trim() ||
     sessionStorage.getItem(STORAGE_TOKEN) ||
     "";
 
@@ -160,8 +174,8 @@ async function garantirConexao() {
   }
 
   mostrarStatus(
-    elementos.statusConexao,
-    "Verificando conexão...",
+    el.statusConexao,
+    "Verificando repositório e pasta cardapio...",
     "aviso"
   );
 
@@ -170,46 +184,51 @@ async function garantirConexao() {
   sessionStorage.setItem(STORAGE_TOKEN, token);
 
   mostrarStatus(
-    elementos.statusConexao,
-    "Conectado ao GitHub com sucesso!",
+    el.statusConexao,
+    "Conectado! Destino confirmado: burguer/cardapio/",
     "sucesso"
   );
 }
 
-elementos.formToken.addEventListener("submit", async evento => {
+/* =========================================
+   FORMULÁRIO DE CONEXÃO
+========================================= */
+
+el.formToken.addEventListener("submit", async evento => {
   evento.preventDefault();
 
   try {
+    token = el.token.value.trim();
     await garantirConexao();
     await carregarArquivosPublicados();
   } catch (erro) {
     mostrarStatus(
-      elementos.statusConexao,
+      el.statusConexao,
       `Erro de conexão: ${erro.message}`,
       "erro"
     );
   }
 });
 
-elementos.mostrarToken.addEventListener("click", () => {
-  const visivel = elementos.token.type === "text";
+el.mostrarToken.addEventListener("click", () => {
+  const visivel = el.token.type === "text";
 
-  elementos.token.type = visivel ? "password" : "text";
-  elementos.mostrarToken.textContent = visivel ? "Mostrar" : "Ocultar";
+  el.token.type = visivel ? "password" : "text";
+  el.mostrarToken.textContent = visivel ? "Mostrar" : "Ocultar";
 });
 
-elementos.sair.addEventListener("click", () => {
+el.sair.addEventListener("click", () => {
   sessionStorage.removeItem(STORAGE_TOKEN);
   token = "";
-  elementos.token.value = "";
+  el.token.value = "";
 
   mostrarStatus(
-    elementos.statusConexao,
+    el.statusConexao,
     "Desconectado do GitHub.",
     "aviso"
   );
 
-  elementos.arquivosPublicados.innerHTML =
+  el.arquivosPublicados.innerHTML =
     '<p class="vazio">Conecte-se para consultar os arquivos.</p>';
 });
 
@@ -217,20 +236,22 @@ elementos.sair.addEventListener("click", () => {
    SELEÇÃO DE IMAGENS
 ========================================= */
 
-elementos.imagens.addEventListener("change", () => {
-  const arquivos = Array.from(elementos.imagens.files || []);
+el.imagens.addEventListener("change", () => {
+  const arquivos = Array.from(el.imagens.files || []);
 
-  if (arquivos.some(arquivo =>
+  const invalidos = arquivos.filter(arquivo =>
     arquivo.type !== "image/png" &&
     !arquivo.name.toLowerCase().endsWith(".png")
-  )) {
+  );
+
+  if (invalidos.length) {
     mostrarStatus(
-      elementos.statusPublicacao,
+      el.statusPublicacao,
       "Selecione somente imagens PNG.",
       "erro"
     );
 
-    elementos.imagens.value = "";
+    el.imagens.value = "";
     imagensSelecionadas = [];
     renderizarSelecionadas();
     return;
@@ -240,7 +261,7 @@ elementos.imagens.addEventListener("change", () => {
   renderizarSelecionadas();
 
   mostrarStatus(
-    elementos.statusPublicacao,
+    el.statusPublicacao,
     `${arquivos.length} imagem(ns) selecionada(s).`,
     "sucesso"
   );
@@ -255,10 +276,10 @@ function formatarTamanho(bytes) {
 }
 
 function renderizarSelecionadas() {
-  elementos.listaSelecionadas.replaceChildren();
+  el.listaSelecionadas.replaceChildren();
 
   if (!imagensSelecionadas.length) {
-    elementos.listaSelecionadas.innerHTML =
+    el.listaSelecionadas.innerHTML =
       '<p class="vazio">Nenhuma imagem selecionada.</p>';
     return;
   }
@@ -278,8 +299,8 @@ function renderizarSelecionadas() {
 
     const remover = document.createElement("button");
     remover.type = "button";
-    remover.className = "botao-olho";
     remover.textContent = "Remover";
+    remover.className = "botao-olho";
 
     remover.addEventListener("click", () => {
       imagensSelecionadas.splice(indice, 1);
@@ -287,12 +308,12 @@ function renderizarSelecionadas() {
     });
 
     item.append(informacoes, remover);
-    elementos.listaSelecionadas.appendChild(item);
+    el.listaSelecionadas.appendChild(item);
   });
 }
 
 /* =========================================
-   CONVERSÃO DE ARQUIVOS
+   CONVERSÃO PARA BASE64
 ========================================= */
 
 function arquivoParaBase64(arquivo) {
@@ -303,7 +324,7 @@ function arquivoParaBase64(arquivo) {
       const base64 = String(leitor.result).split(",")[1];
 
       if (!base64) {
-        reject(new Error(`Falha ao ler ${arquivo.name}.`));
+        reject(new Error(`Não foi possível ler ${arquivo.name}.`));
         return;
       }
 
@@ -330,7 +351,8 @@ function textoParaBase64(texto) {
 }
 
 /* =========================================
-   SALVAR ARQUIVOS
+   SALVAR ARQUIVO
+   SEMPRE EM cardapio/NOME
 ========================================= */
 
 async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
@@ -344,12 +366,21 @@ async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
     corpo.sha = sha;
   }
 
-  const caminho = caminhoGitHub(nome)
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
+  // Segurança: não permite caminhos fora da pasta cardapio.
+  if (
+    nome.includes("/") ||
+    nome.includes("\\") ||
+    nome === "." ||
+    nome === ".."
+  ) {
+    throw new Error("Nome de arquivo inválido.");
+  }
 
-  return requisicaoGitHub(`${API}/${caminho}`, {
+  const destino = urlArquivo(nome).split("?")[0];
+
+  console.log("DESTINO DO UPLOAD:", destino);
+
+  return requisicaoGitHub(destino, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json"
@@ -359,7 +390,7 @@ async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
 }
 
 /* =========================================
-   LISTAGEM E EXCLUSÃO
+   LISTAR IMAGENS EM cardapio/
 ========================================= */
 
 async function listarImagens() {
@@ -371,17 +402,18 @@ async function listarImagens() {
   );
 }
 
+/* =========================================
+   EXCLUIR IMAGENS ANTIGAS EM cardapio/
+========================================= */
+
 async function excluirArquivo(arquivo) {
   if (!/^pagina-\d{2,}\.png$/i.test(arquivo.name)) {
     return;
   }
 
-  const caminho = caminhoGitHub(arquivo.name)
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
+  const destino = urlArquivo(arquivo.name).split("?")[0];
 
-  await requisicaoGitHub(`${API}/${caminho}`, {
+  await requisicaoGitHub(destino, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json"
@@ -395,7 +427,7 @@ async function excluirArquivo(arquivo) {
 }
 
 /* =========================================
-   PUBLICAÇÃO
+   PUBLICAR CARDÁPIO
 ========================================= */
 
 async function publicarCardapio() {
@@ -403,7 +435,7 @@ async function publicarCardapio() {
 
   if (!imagensSelecionadas.length) {
     mostrarStatus(
-      elementos.statusPublicacao,
+      el.statusPublicacao,
       "Selecione pelo menos uma imagem PNG.",
       "erro"
     );
@@ -468,7 +500,7 @@ async function publicarCardapio() {
       jsonExistente?.sha || null
     );
 
-    progresso(95, "Removendo páginas antigas...");
+    progresso(95, "Removendo imagens antigas...");
 
     const nomesNovos = new Set(
       novosArquivos.map(item => item.arquivo)
@@ -483,13 +515,13 @@ async function publicarCardapio() {
     progresso(100, "Publicação concluída!");
 
     mostrarStatus(
-      elementos.statusPublicacao,
-      "Cardápio publicado com sucesso dentro da pasta cardapio!",
+      el.statusPublicacao,
+      `Sucesso! ${quantidade} página(s) publicadas em burguer/cardapio/.`,
       "sucesso"
     );
 
     imagensSelecionadas = [];
-    elementos.imagens.value = "";
+    el.imagens.value = "";
     renderizarSelecionadas();
 
     await carregarArquivosPublicados();
@@ -497,7 +529,7 @@ async function publicarCardapio() {
     setTimeout(finalizarProgresso, 1800);
 
   } catch (erro) {
-    console.error("Erro ao publicar:", erro);
+    console.error("Erro na publicação:", erro);
 
     let mensagem = erro.message;
 
@@ -506,13 +538,13 @@ async function publicarCardapio() {
     } else if (erro.status === 403) {
       mensagem = "Sem permissão. Confira Contents: Read and write.";
     } else if (erro.status === 404) {
-      mensagem = "A pasta cardapio, o repositório ou a branch não foi encontrada.";
+      mensagem = "A pasta cardapio ou o repositório não foi encontrado.";
     } else if (erro.status === 409) {
-      mensagem = "Conflito de atualização. Atualize e tente novamente.";
+      mensagem = "Conflito no GitHub. Atualize e tente novamente.";
     }
 
     mostrarStatus(
-      elementos.statusPublicacao,
+      el.statusPublicacao,
       `Erro na publicação: ${mensagem}`,
       "erro"
     );
@@ -524,10 +556,10 @@ async function publicarCardapio() {
   }
 }
 
-elementos.publicar.addEventListener("click", publicarCardapio);
+el.publicar.addEventListener("click", publicarCardapio);
 
 /* =========================================
-   ARQUIVOS PUBLICADOS
+   LISTAR ARQUIVOS PUBLICADOS
 ========================================= */
 
 async function carregarArquivosPublicados() {
@@ -538,11 +570,11 @@ async function carregarArquivosPublicados() {
 
     const arquivos = await listarImagens();
 
-    elementos.arquivosPublicados.replaceChildren();
+    el.arquivosPublicados.replaceChildren();
 
     if (!arquivos.length) {
-      elementos.arquivosPublicados.innerHTML =
-        '<p class="vazio">Nenhuma imagem publicada ainda.</p>';
+      el.arquivosPublicados.innerHTML =
+        '<p class="vazio">Nenhuma imagem publicada em cardapio/.</p>';
       return;
     }
 
@@ -562,19 +594,19 @@ async function carregarArquivosPublicados() {
       informacoes.append(nome, tamanho);
       item.appendChild(informacoes);
 
-      elementos.arquivosPublicados.appendChild(item);
+      el.arquivosPublicados.appendChild(item);
     });
 
   } catch (erro) {
     mostrarStatus(
-      elementos.statusConexao,
+      el.statusConexao,
       `Erro ao listar arquivos: ${erro.message}`,
       "erro"
     );
   }
 }
 
-elementos.atualizarLista.addEventListener(
+el.atualizarLista.addEventListener(
   "click",
   carregarArquivosPublicados
 );
@@ -586,13 +618,13 @@ elementos.atualizarLista.addEventListener(
 renderizarSelecionadas();
 
 if (token) {
-  elementos.token.value = token;
+  el.token.value = token;
 
   garantirConexao()
     .then(carregarArquivosPublicados)
     .catch(erro => {
       mostrarStatus(
-        elementos.statusConexao,
+        el.statusConexao,
         `Reconecte ao GitHub: ${erro.message}`,
         "aviso"
       );
