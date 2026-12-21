@@ -2,24 +2,21 @@
 "use strict";
 
 /* =========================================
-   CONFIGURAÇÃO DO REPOSITÓRIO
+   CONFIGURAÇÃO
 ========================================= */
 
 const CONFIG = {
   dono: "netcodebr",
   repositorio: "burguer",
   branch: "main",
+  pasta: "cardapio",
   arquivoCardapio: "cardapio.json"
 };
 
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
 const STORAGE_TOKEN = "chaves_burguer_github_token";
 
-/* =========================================
-   ELEMENTOS DA PÁGINA
-========================================= */
-
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const elementos = {
   formToken: $("formToken"),
@@ -44,10 +41,12 @@ let imagensSelecionadas = [];
 let publicando = false;
 
 /* =========================================
-   MENSAGENS E INTERFACE
+   INTERFACE
 ========================================= */
 
 function mostrarStatus(elemento, mensagem, tipo = "") {
+  if (!elemento) return;
+
   elemento.textContent = mensagem;
   elemento.className = `status ${tipo}`;
 }
@@ -72,12 +71,33 @@ function bloquearPublicacao(bloquear) {
 }
 
 /* =========================================
-   COMUNICAÇÃO COM A API DO GITHUB
+   CAMINHOS DO REPOSITÓRIO
+========================================= */
+
+function caminhoGitHub(nome) {
+  return `${CONFIG.pasta}/${nome}`;
+}
+
+function urlArquivo(nome) {
+  const caminho = caminhoGitHub(nome)
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  return `${API}/${caminho}?ref=${encodeURIComponent(CONFIG.branch)}`;
+}
+
+function urlPasta() {
+  return `${API}/${encodeURIComponent(CONFIG.pasta)}?ref=${encodeURIComponent(CONFIG.branch)}`;
+}
+
+/* =========================================
+   API GITHUB
 ========================================= */
 
 async function requisicaoGitHub(url, opcoes = {}) {
   if (!token) {
-    throw new Error("Informe e utilize seu token do GitHub.");
+    throw new Error("Informe seu token do GitHub.");
   }
 
   const resposta = await fetch(url, {
@@ -104,22 +124,9 @@ async function requisicaoGitHub(url, opcoes = {}) {
   return dados;
 }
 
-/* =========================================
-   CAMINHOS E CONSULTA DE ARQUIVOS
-========================================= */
-
-function urlArquivo(caminho) {
-  const caminhoCodificado = caminho
-    .split("/")
-    .map(parte => encodeURIComponent(parte))
-    .join("/");
-
-  return `${API}/${caminhoCodificado}?ref=${encodeURIComponent(CONFIG.branch)}`;
-}
-
-async function consultarArquivo(caminho) {
+async function consultarArquivo(nome) {
   try {
-    return await requisicaoGitHub(urlArquivo(caminho));
+    return await requisicaoGitHub(urlArquivo(nome));
   } catch (erro) {
     if (erro.status === 404) {
       return null;
@@ -129,21 +136,19 @@ async function consultarArquivo(caminho) {
   }
 }
 
-/* =========================================
-   CONEXÃO E VALIDAÇÃO DO TOKEN
-========================================= */
-
 async function testarConexao() {
-  const resposta = await requisicaoGitHub(
-    `${API}?ref=${encodeURIComponent(CONFIG.branch)}`
-  );
+  const arquivos = await requisicaoGitHub(urlPasta());
 
-  if (!Array.isArray(resposta)) {
-    throw new Error("Não foi possível acessar a raiz do repositório.");
+  if (!Array.isArray(arquivos)) {
+    throw new Error("A pasta cardapio não foi encontrada.");
   }
 
   return true;
 }
+
+/* =========================================
+   CONEXÃO
+========================================= */
 
 async function garantirConexao() {
   token = elementos.token.value.trim() ||
@@ -151,12 +156,12 @@ async function garantirConexao() {
     "";
 
   if (!token) {
-    throw new Error("Cole seu token do GitHub antes de publicar.");
+    throw new Error("Cole seu token do GitHub.");
   }
 
   mostrarStatus(
     elementos.statusConexao,
-    "Verificando acesso ao GitHub...",
+    "Verificando conexão...",
     "aviso"
   );
 
@@ -166,30 +171,21 @@ async function garantirConexao() {
 
   mostrarStatus(
     elementos.statusConexao,
-    "Conectado ao GitHub com sucesso.",
+    "Conectado ao GitHub com sucesso!",
     "sucesso"
   );
-
-  return true;
 }
 
-elementos.formToken.addEventListener("submit", async (evento) => {
+elementos.formToken.addEventListener("submit", async evento => {
   evento.preventDefault();
 
   try {
-    token = elementos.token.value.trim();
-
-    if (!token) {
-      throw new Error("Informe seu token do GitHub.");
-    }
-
     await garantirConexao();
-
     await carregarArquivosPublicados();
   } catch (erro) {
     mostrarStatus(
       elementos.statusConexao,
-      `Falha na conexão: ${erro.message}`,
+      `Erro de conexão: ${erro.message}`,
       "erro"
     );
   }
@@ -209,7 +205,7 @@ elementos.sair.addEventListener("click", () => {
 
   mostrarStatus(
     elementos.statusConexao,
-    "Você foi desconectado.",
+    "Desconectado do GitHub.",
     "aviso"
   );
 
@@ -218,18 +214,16 @@ elementos.sair.addEventListener("click", () => {
 });
 
 /* =========================================
-   SELEÇÃO DAS IMAGENS
+   SELEÇÃO DE IMAGENS
 ========================================= */
 
 elementos.imagens.addEventListener("change", () => {
   const arquivos = Array.from(elementos.imagens.files || []);
 
-  const invalidos = arquivos.filter(
-    arquivo => arquivo.type !== "image/png" &&
-      !arquivo.name.toLowerCase().endsWith(".png")
-  );
-
-  if (invalidos.length) {
+  if (arquivos.some(arquivo =>
+    arquivo.type !== "image/png" &&
+    !arquivo.name.toLowerCase().endsWith(".png")
+  )) {
     mostrarStatus(
       elementos.statusPublicacao,
       "Selecione somente imagens PNG.",
@@ -243,7 +237,6 @@ elementos.imagens.addEventListener("change", () => {
   }
 
   imagensSelecionadas = arquivos;
-
   renderizarSelecionadas();
 
   mostrarStatus(
@@ -253,8 +246,16 @@ elementos.imagens.addEventListener("change", () => {
   );
 });
 
+function formatarTamanho(bytes) {
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 function renderizarSelecionadas() {
-  elementos.listaSelecionadas.innerHTML = "";
+  elementos.listaSelecionadas.replaceChildren();
 
   if (!imagensSelecionadas.length) {
     elementos.listaSelecionadas.innerHTML =
@@ -290,16 +291,8 @@ function renderizarSelecionadas() {
   });
 }
 
-function formatarTamanho(bytes) {
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
 /* =========================================
-   CONVERSÃO PARA BASE64
+   CONVERSÃO DE ARQUIVOS
 ========================================= */
 
 function arquivoParaBase64(arquivo) {
@@ -307,11 +300,10 @@ function arquivoParaBase64(arquivo) {
     const leitor = new FileReader();
 
     leitor.onload = () => {
-      const resultado = leitor.result;
-      const base64 = String(resultado).split(",")[1];
+      const base64 = String(leitor.result).split(",")[1];
 
       if (!base64) {
-        reject(new Error(`Não foi possível ler ${arquivo.name}.`));
+        reject(new Error(`Falha ao ler ${arquivo.name}.`));
         return;
       }
 
@@ -338,10 +330,10 @@ function textoParaBase64(texto) {
 }
 
 /* =========================================
-   GRAVAÇÃO DE ARQUIVOS NO GITHUB
+   SALVAR ARQUIVOS
 ========================================= */
 
-async function salvarArquivo(caminho, conteudo, mensagem, sha = null) {
+async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
   const corpo = {
     message: mensagem,
     content: conteudo,
@@ -352,26 +344,26 @@ async function salvarArquivo(caminho, conteudo, mensagem, sha = null) {
     corpo.sha = sha;
   }
 
-  return requisicaoGitHub(
-    `${API}/${caminho.split("/").map(encodeURIComponent).join("/")}`,
-    {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(corpo)
-    }
-  );
+  const caminho = caminhoGitHub(nome)
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  return requisicaoGitHub(`${API}/${caminho}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(corpo)
+  });
 }
 
 /* =========================================
-   LISTAGEM E LIMPEZA DE IMAGENS ANTIGAS
+   LISTAGEM E EXCLUSÃO
 ========================================= */
 
-async function listarArquivosRaiz() {
-  const arquivos = await requisicaoGitHub(
-    `${API}?ref=${encodeURIComponent(CONFIG.branch)}`
-  );
+async function listarImagens() {
+  const arquivos = await requisicaoGitHub(urlPasta());
 
   return arquivos.filter(item =>
     item.type === "file" &&
@@ -384,24 +376,26 @@ async function excluirArquivo(arquivo) {
     return;
   }
 
-  await requisicaoGitHub(
-    `${API}/${encodeURIComponent(arquivo.name)}`,
-    {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: `Removendo imagem antiga ${arquivo.name}`,
-        sha: arquivo.sha,
-        branch: CONFIG.branch
-      })
-    }
-  );
+  const caminho = caminhoGitHub(arquivo.name)
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  await requisicaoGitHub(`${API}/${caminho}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      message: `Removendo imagem antiga ${arquivo.name}`,
+      sha: arquivo.sha,
+      branch: CONFIG.branch
+    })
+  });
 }
 
 /* =========================================
-   PUBLICAÇÃO DO CARDÁPIO
+   PUBLICAÇÃO
 ========================================= */
 
 async function publicarCardapio() {
@@ -421,17 +415,16 @@ async function publicarCardapio() {
   try {
     await garantirConexao();
 
-    const arquivosAntigos = await listarArquivosRaiz();
-
-    const quantidade = imagensSelecionadas.length;
+    const arquivosAntigos = await listarImagens();
     const novosArquivos = [];
+    const quantidade = imagensSelecionadas.length;
 
     for (let i = 0; i < quantidade; i++) {
       const arquivo = imagensSelecionadas[i];
 
       if (arquivo.size > 100 * 1024 * 1024) {
         throw new Error(
-          `${arquivo.name} ultrapassa o limite de 100 MB do GitHub.`
+          `${arquivo.name} ultrapassa o limite de 100 MB.`
         );
       }
 
@@ -444,15 +437,12 @@ async function publicarCardapio() {
       );
 
       const base64 = await arquivoParaBase64(arquivo);
-
-      // Um 404 significa que é um arquivo novo.
-      // Não é necessário consultar SHA para arquivos inexistentes.
       const existente = await consultarArquivo(nomeArquivo);
 
       await salvarArquivo(
         nomeArquivo,
         base64,
-        `Publicando imagem ${nomeArquivo}`,
+        `Publicando ${nomeArquivo}`,
         existente?.sha || null
       );
 
@@ -465,38 +455,36 @@ async function publicarCardapio() {
     progresso(90, "Atualizando cardapio.json...");
 
     const json = JSON.stringify(novosArquivos, null, 2);
-    const conteudoJSON = textoParaBase64(json);
+    const base64JSON = textoParaBase64(json);
 
-    const cardapioExistente = await consultarArquivo(
+    const jsonExistente = await consultarArquivo(
       CONFIG.arquivoCardapio
     );
 
     await salvarArquivo(
       CONFIG.arquivoCardapio,
-      conteudoJSON,
+      base64JSON,
       "Atualizando cardápio",
-      cardapioExistente?.sha || null
+      jsonExistente?.sha || null
     );
 
-    progresso(95, "Removendo imagens antigas...");
+    progresso(95, "Removendo páginas antigas...");
 
     const nomesNovos = new Set(
       novosArquivos.map(item => item.arquivo)
     );
 
-    const antigasParaExcluir = arquivosAntigos.filter(
-      item => !nomesNovos.has(item.name)
-    );
-
-    for (const arquivo of antigasParaExcluir) {
-      await excluirArquivo(arquivo);
+    for (const arquivo of arquivosAntigos) {
+      if (!nomesNovos.has(arquivo.name)) {
+        await excluirArquivo(arquivo);
+      }
     }
 
     progresso(100, "Publicação concluída!");
 
     mostrarStatus(
       elementos.statusPublicacao,
-      "Cardápio publicado com sucesso! As imagens e o JSON foram atualizados no GitHub.",
+      "Cardápio publicado com sucesso dentro da pasta cardapio!",
       "sucesso"
     );
 
@@ -509,20 +497,18 @@ async function publicarCardapio() {
     setTimeout(finalizarProgresso, 1800);
 
   } catch (erro) {
-    console.error("Erro ao publicar cardápio:", erro);
+    console.error("Erro ao publicar:", erro);
 
     let mensagem = erro.message;
 
     if (erro.status === 401) {
-      mensagem = "Token inválido ou expirado. Gere um novo token.";
+      mensagem = "Token inválido ou expirado.";
     } else if (erro.status === 403) {
-      mensagem = "O GitHub negou o acesso. Confira as permissões Contents: Read and write.";
+      mensagem = "Sem permissão. Confira Contents: Read and write.";
     } else if (erro.status === 404) {
-      mensagem = "Repositório, branch ou arquivo não encontrado. Confira dono, repositório e branch.";
+      mensagem = "A pasta cardapio, o repositório ou a branch não foi encontrada.";
     } else if (erro.status === 409) {
-      mensagem = "Conflito de atualização. Atualize o painel e tente novamente.";
-    } else if (erro.status === 422) {
-      mensagem = `O GitHub não aceitou a alteração: ${erro.message}`;
+      mensagem = "Conflito de atualização. Atualize e tente novamente.";
     }
 
     mostrarStatus(
@@ -550,9 +536,9 @@ async function carregarArquivosPublicados() {
       throw new Error("Conecte-se ao GitHub primeiro.");
     }
 
-    const arquivos = await listarArquivosRaiz();
+    const arquivos = await listarImagens();
 
-    elementos.arquivosPublicados.innerHTML = "";
+    elementos.arquivosPublicados.replaceChildren();
 
     if (!arquivos.length) {
       elementos.arquivosPublicados.innerHTML =
@@ -566,23 +552,23 @@ async function carregarArquivosPublicados() {
       const item = document.createElement("div");
       item.className = "item-arquivo";
 
+      const informacoes = document.createElement("div");
       const nome = document.createElement("strong");
-      nome.textContent = arquivo.name;
-
       const tamanho = document.createElement("small");
+
+      nome.textContent = arquivo.name;
       tamanho.textContent = formatarTamanho(arquivo.size || 0);
 
-      const informacoes = document.createElement("div");
       informacoes.append(nome, tamanho);
-
       item.appendChild(informacoes);
+
       elementos.arquivosPublicados.appendChild(item);
     });
 
   } catch (erro) {
     mostrarStatus(
       elementos.statusConexao,
-      `Não foi possível carregar os arquivos: ${erro.message}`,
+      `Erro ao listar arquivos: ${erro.message}`,
       "erro"
     );
   }
