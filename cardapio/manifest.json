@@ -2,12 +2,11 @@
 {
   "name": "Chaves Burguer",
   "short_name": "Chaves Burguer",
-  "description": "Cardápio online do Chaves Burguer",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#111111",
-  "theme_color": "#151515",
+  "theme_color": "#111111",
   "icons": [
     {
       "src": "./icons/icon-192.png",

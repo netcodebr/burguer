@@ -1,4 +1,6 @@
 
+"use strict";
+
 const URL_CARDAPIO = "./cardapio.json";
 
 const elementoCardapio = document.getElementById("cardapio");
@@ -10,7 +12,9 @@ if (elementoAno) {
 }
 
 function mostrarMensagem(texto) {
-  elementoMensagem.textContent = texto;
+  if (elementoMensagem) {
+    elementoMensagem.textContent = texto;
+  }
 }
 
 function criarItem(item, indice) {
@@ -18,13 +22,22 @@ function criarItem(item, indice) {
   artigo.className = "item-cardapio";
 
   const imagem = document.createElement("img");
-  imagem.src = `./${encodeURIComponent(item.arquivo)}`;
+
+  imagem.src = `./${encodeURIComponent(item.arquivo.trim())}`;
   imagem.alt = item.nome || `Página do cardápio ${indice + 1}`;
-  imagem.loading = indice === 0 ? "eager" : "lazy";
+  imagem.loading = indice < 2 ? "eager" : "lazy";
   imagem.decoding = "async";
 
   imagem.addEventListener("error", () => {
-    artigo.remove();
+    console.error(`Erro ao carregar: ${item.arquivo}`);
+
+    artigo.classList.add("imagem-com-erro");
+
+    const aviso = document.createElement("p");
+    aviso.className = "erro-imagem";
+    aviso.textContent = `Imagem não encontrada: ${item.arquivo}`;
+
+    artigo.appendChild(aviso);
   });
 
   artigo.appendChild(imagem);
@@ -44,41 +57,59 @@ function criarItem(item, indice) {
 }
 
 async function carregarCardapio() {
+  if (!elementoCardapio) {
+    console.error("Elemento #cardapio não encontrado.");
+    return;
+  }
+
   try {
-    const resposta = await fetch(`${URL_CARDAPIO}?v=${Date.now()}`, {
-      cache: "no-store"
-    });
+    mostrarMensagem("Carregando cardápio...");
+
+    const resposta = await fetch(
+      `${URL_CARDAPIO}?v=${Date.now()}`,
+      { cache: "no-store" }
+    );
 
     if (!resposta.ok) {
-      throw new Error("Não foi possível acessar o cardápio.");
+      throw new Error(`Erro HTTP ${resposta.status}`);
     }
 
     const dados = await resposta.json();
 
-    if (!Array.isArray(dados) || dados.length === 0) {
-      mostrarMensagem("Nosso cardápio está sendo atualizado. Volte em breve!");
-      return;
+    if (!Array.isArray(dados)) {
+      throw new Error("O JSON não contém uma lista válida.");
     }
 
     const itensValidos = dados.filter(item =>
       item &&
       typeof item.arquivo === "string" &&
-      /^[a-zA-Z0-9._-]+\.png$/i.test(item.arquivo)
+      /^[a-zA-Z0-9._-]+\.png$/i.test(item.arquivo.trim())
     );
 
     if (itensValidos.length === 0) {
-      mostrarMensagem("Nenhuma página do cardápio está disponível.");
+      elementoCardapio.replaceChildren();
+      mostrarMensagem("Nenhuma página do cardápio disponível.");
       return;
     }
 
-    elementoCardapio.replaceChildren(
-      ...itensValidos.map(criarItem)
+    const paginas = itensValidos.map((item, indice) =>
+      criarItem(item, indice)
     );
 
-    elementoMensagem.textContent = "";
+    elementoCardapio.replaceChildren(...paginas);
+
+    mostrarMensagem(
+      `${itensValidos.length} páginas do cardápio disponíveis.`
+    );
+
+    console.log("Páginas cadastradas:", itensValidos);
+
   } catch (erro) {
-    console.error(erro);
-    mostrarMensagem("Não foi possível carregar o cardápio. Tente novamente mais tarde.");
+    console.error("Erro ao carregar cardápio:", erro);
+
+    mostrarMensagem(
+      "Não foi possível carregar o cardápio. Tente novamente mais tarde."
+    );
   }
 }
 
