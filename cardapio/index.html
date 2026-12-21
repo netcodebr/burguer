@@ -1,37 +1,58 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#111111">
-    <title>Cardápio | Chaves Burguer</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#151515">
+  <meta name="description" content="Confira o cardápio do Chaves Burguer. Hambúrgueres, acompanhamentos e muito sabor!">
+
+  <title>Chaves Burguer | Cardápio</title>
+
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-    <header class="topo">
-        <h1>CHAVES <span>BURGUER</span></h1>
-        <p>Nosso cardápio</p>
-    </header>
+  <header class="topo">
+    <a class="marca" href="./" aria-label="Chaves Burguer - início">
+      <img src="./icons/logo.svg" alt="Chaves Burguer">
+    </a>
+    <span class="status-loja">
+      <span class="status-ponto"></span>
+      Cardápio online
+    </span>
+  </header>
 
-    <main>
-        <div id="carregando" class="mensagem">
-            Carregando nosso cardápio...
+  <main>
+    <section class="apresentacao">
+      <p class="sobretitulo">SEJA BEM-VINDO</p>
+      <h1>O sabor que merece<br><span>uma mordida!</span></h1>
+      <p>Confira nosso cardápio e escolha seu favorito.</p>
+    </section>
+
+    <section class="area-cardapio" aria-labelledby="titulo-cardapio">
+      <div class="titulo-secao">
+        <div>
+          <p class="sobretitulo">ESCOLHA O SEU</p>
+          <h2 id="titulo-cardapio">Nosso cardápio</h2>
         </div>
+      </div>
 
-        <div id="erro" class="mensagem erro" hidden>
-            Não foi possível carregar o cardápio.
-        </div>
+      <div id="mensagem" class="mensagem" role="status" aria-live="polite">
+        Carregando cardápio...
+      </div>
 
-        <section id="conteudo" hidden>
-            <div id="galeriaCardapio" class="galeria"></div>
-            <p id="atualizacao" class="atualizacao"></p>
-        </section>
-    </main>
+      <div id="cardapio" class="grade-cardapio"></div>
+    </section>
+  </main>
 
-    <footer>
-        <p>CHAVES BURGUER</p>
-    </footer>
+  <footer class="rodape">
+    <img src="./icons/logo.svg" alt="" class="logo-rodape">
+    <p>© <span id="ano"></span> Chaves Burguer. Todos os direitos reservados.</p>
+  </footer>
 
-    <script src="script.js"></script>
+  <script src="./script.js" defer></script>
 </body>
 </html>

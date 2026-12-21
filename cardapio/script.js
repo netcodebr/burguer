@@ -1,74 +1,85 @@
+
 const URL_CARDAPIO = "./cardapio.json";
 
-const carregando = document.getElementById("carregando");
-const erro = document.getElementById("erro");
-const conteudo = document.getElementById("conteudo");
-const galeria = document.getElementById("galeriaCardapio");
-const atualizacao = document.getElementById("atualizacao");
+const elementoCardapio = document.getElementById("cardapio");
+const elementoMensagem = document.getElementById("mensagem");
+const elementoAno = document.getElementById("ano");
+
+if (elementoAno) {
+  elementoAno.textContent = new Date().getFullYear();
+}
+
+function mostrarMensagem(texto) {
+  elementoMensagem.textContent = texto;
+}
+
+function criarItem(item, indice) {
+  const artigo = document.createElement("article");
+  artigo.className = "item-cardapio";
+
+  const imagem = document.createElement("img");
+  imagem.src = `./${encodeURIComponent(item.arquivo)}`;
+  imagem.alt = item.nome || `Página do cardápio ${indice + 1}`;
+  imagem.loading = indice === 0 ? "eager" : "lazy";
+  imagem.decoding = "async";
+
+  imagem.addEventListener("error", () => {
+    artigo.remove();
+  });
+
+  artigo.appendChild(imagem);
+
+  if (item.nome) {
+    const informacoes = document.createElement("div");
+    informacoes.className = "item-info";
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = item.nome;
+
+    informacoes.appendChild(titulo);
+    artigo.appendChild(informacoes);
+  }
+
+  return artigo;
+}
 
 async function carregarCardapio() {
-    try {
-        const resposta = await fetch(
-            `${URL_CARDAPIO}?t=${Date.now()}`,
-            { cache: "no-store" }
-        );
+  try {
+    const resposta = await fetch(`${URL_CARDAPIO}?v=${Date.now()}`, {
+      cache: "no-store"
+    });
 
-        if (!resposta.ok) {
-            throw new Error("Não foi possível consultar o cardápio.");
-        }
-
-        const dados = await resposta.json();
-
-        carregando.hidden = true;
-
-        if (
-            !dados.imagens ||
-            !Array.isArray(dados.imagens) ||
-            dados.imagens.length === 0
-        ) {
-            erro.textContent = "Nosso cardápio está sendo atualizado. Volte em breve!";
-            erro.hidden = false;
-            return;
-        }
-
-        galeria.innerHTML = "";
-
-        dados.imagens.forEach((item, indice) => {
-            const imagem = document.createElement("img");
-
-            imagem.className = "pagina-cardapio";
-            imagem.src = `${item.arquivo}?v=${encodeURIComponent(
-                dados.atualizadoEm || "1"
-            )}`;
-            imagem.alt = `Página ${indice + 1} do cardápio Chaves Burguer`;
-            imagem.loading = indice === 0 ? "eager" : "lazy";
-            imagem.decoding = "async";
-
-            imagem.onerror = () => {
-                imagem.remove();
-            };
-
-            galeria.appendChild(imagem);
-        });
-
-        if (dados.atualizadoEm) {
-            const data = new Date(dados.atualizadoEm);
-
-            if (!Number.isNaN(data.getTime())) {
-                atualizacao.textContent =
-                    "Cardápio atualizado em " +
-                    data.toLocaleDateString("pt-BR");
-            }
-        }
-
-        conteudo.hidden = false;
-
-    } catch (e) {
-        console.error(e);
-        carregando.hidden = true;
-        erro.textContent = "Erro ao carregar o cardápio. Tente novamente.";
-        erro.hidden = false;
+    if (!resposta.ok) {
+      throw new Error("Não foi possível acessar o cardápio.");
     }
+
+    const dados = await resposta.json();
+
+    if (!Array.isArray(dados) || dados.length === 0) {
+      mostrarMensagem("Nosso cardápio está sendo atualizado. Volte em breve!");
+      return;
+    }
+
+    const itensValidos = dados.filter(item =>
+      item &&
+      typeof item.arquivo === "string" &&
+      /^[a-zA-Z0-9._-]+\.png$/i.test(item.arquivo)
+    );
+
+    if (itensValidos.length === 0) {
+      mostrarMensagem("Nenhuma página do cardápio está disponível.");
+      return;
+    }
+
+    elementoCardapio.replaceChildren(
+      ...itensValidos.map(criarItem)
+    );
+
+    elementoMensagem.textContent = "";
+  } catch (erro) {
+    console.error(erro);
+    mostrarMensagem("Não foi possível carregar o cardápio. Tente novamente mais tarde.");
+  }
 }
 
 carregarCardapio();
