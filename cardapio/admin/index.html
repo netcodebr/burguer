@@ -1,93 +1,129 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#111111">
-    <title>Painel Administrativo | Chaves Burguer</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#151515">
+
+  <title>Administração | Chaves Burguer</title>
+
+  <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-    <header class="topo">
-        <h1>CHAVES <span>BURGUER</span></h1>
-        <p>Painel administrativo do cardápio</p>
-    </header>
+  <header class="admin-topo">
+    <a href="../" class="admin-marca">
+      <img src="../icons/logo.svg" alt="Chaves Burguer">
+    </a>
+    <a href="../" target="_blank" rel="noopener" class="link-site">
+      Ver site público ↗
+    </a>
+  </header>
 
-    <main>
-        <section class="painel">
-            <h2>Publicar cardápio</h2>
-            <p class="descricao">
-                Selecione todas as páginas PNG do cardápio para publicar de uma só vez.
-            </p>
+  <main class="admin-container">
+    <section class="cabecalho-pagina">
+      <p class="sobretitulo">GERENCIAMENTO</p>
+      <h1>Painel administrativo</h1>
+      <p>Atualize as páginas do cardápio que aparecem no site.</p>
+    </section>
 
-            <form id="formulario">
-                <div class="campo">
-                    <label for="arquivo">Imagens do cardápio (PNG)</label>
-                    <input
-                        type="file"
-                        id="arquivo"
-                        accept="image/png,.png"
-                        multiple
-                        required
-                    >
-                    <small>
-                        Você pode selecionar várias imagens. A ordem selecionada será mantida.
-                    </small>
-                </div>
+    <section class="painel">
+      <h2>Conexão com o GitHub</h2>
+      <p class="descricao">
+        Informe um token pessoal do GitHub com acesso de leitura e escrita ao conteúdo do repositório.
+      </p>
 
-                <section id="preview" hidden>
-                    <div class="preview-cabecalho">
-                        <h3>Prévia do cardápio</h3>
-                        <span id="quantidadeImagens">0 páginas</span>
-                    </div>
-                    <div id="listaPreview" class="lista-preview"></div>
-                </section>
+      <label for="token">Token de acesso</label>
+      <div class="campo-token">
+        <input
+          type="password"
+          id="token"
+          placeholder="Cole seu token do GitHub"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button type="button" id="mostrarToken" class="botao-secundario">
+          Mostrar
+        </button>
+      </div>
 
-                <div class="campo">
-                    <label for="token">Token do GitHub</label>
-                    <input
-                        type="password"
-                        id="token"
-                        placeholder="Cole seu token do GitHub"
-                        autocomplete="off"
-                        required
-                    >
-                    <small>
-                        O token fica salvo somente neste navegador.
-                    </small>
-                    <button type="button" id="limparToken" class="botao-secundario">
-                        Limpar token salvo
-                    </button>
-                </div>
+      <div class="acoes-token">
+        <button type="button" id="salvarToken" class="botao botao-secundario">
+          Usar token nesta sessão
+        </button>
+        <button type="button" id="sair" class="botao botao-perigo">
+          Limpar token
+        </button>
+      </div>
 
-                <button type="button" id="publicar" class="botao-principal">
-                    PUBLICAR CARDÁPIO
-                </button>
+      <p class="aviso-seguranca">
+        Por segurança, o token fica somente na sessão atual do navegador. Não compartilhe esse código.
+      </p>
+    </section>
 
-                <button type="button" id="excluir" class="botao-excluir">
-                    EXCLUIR CARDÁPIO PUBLICADO
-                </button>
-            </form>
+    <section class="painel">
+      <div class="titulo-painel">
+        <div>
+          <h2>Atualizar cardápio</h2>
+          <p class="descricao">Selecione as imagens PNG na ordem em que devem aparecer.</p>
+        </div>
+        <span id="totalSelecionadas" class="contador">0 imagens</span>
+      </div>
 
-            <div id="status" class="status" role="status" aria-live="polite">
-                Aguardando seleção das imagens.
-            </div>
+      <label for="arquivos" class="area-upload">
+        <span class="upload-icone">↑</span>
+        <strong>Selecionar imagens PNG</strong>
+        <span>Toque aqui ou arraste os arquivos para esta área.</span>
+        <small>Somente arquivos .png</small>
+      </label>
+      <input type="file" id="arquivos" accept="image/png,.png" multiple hidden>
 
-            <a
-                class="link-publico"
-                href="https://netcodebr.github.io/burguer/cardapio/"
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                Visualizar cardápio publicado
-            </a>
-        </section>
-    </main>
+      <div id="listaArquivos" class="lista-arquivos">
+        <p class="vazio">Nenhuma imagem selecionada.</p>
+      </div>
 
-    <footer>
-        CHAVES BURGUER — ADMINISTRAÇÃO
-    </footer>
+      <button type="button" id="publicar" class="botao botao-principal" disabled>
+        Publicar cardápio
+      </button>
 
-    <script src="script.js"></script>
+      <p class="nota">
+        As imagens serão publicadas na raiz do repositório com nomes como
+        <strong>pagina-01.png</strong>, <strong>pagina-02.png</strong> e assim por diante.
+      </p>
+    </section>
+
+    <section class="painel">
+      <div class="titulo-painel">
+        <div>
+          <h2>Cardápio publicado</h2>
+          <p class="descricao">Arquivos atualmente registrados no cardápio.</p>
+        </div>
+        <button type="button" id="atualizarLista" class="botao botao-secundario">
+          Atualizar lista
+        </button>
+      </div>
+
+      <div id="cardapioAtual" class="lista-publicada">
+        <p class="vazio">Clique em “Atualizar lista” para consultar o cardápio.</p>
+      </div>
+    </section>
+
+    <section id="statusPainel" class="status-painel" aria-live="polite">
+      <strong id="statusTexto">Aguardando ação.</strong>
+      <p id="statusDetalhe">Informe seu token para começar.</p>
+      <div id="progressoContainer" class="progresso-container" hidden>
+        <div class="progresso-fundo">
+          <div id="progressoBarra" class="progresso-barra"></div>
+        </div>
+        <span id="progressoPorcentagem">0%</span>
+        <p id="progressoTexto"></p>
+      </div>
+    </section>
+
+    <p class="rodape-admin">Chaves Burguer · Painel administrativo</p>
+  </main>
+
+  <script src="./script.js" defer></script>
 </body>
 </html>
