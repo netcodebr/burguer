@@ -3,38 +3,154 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#151515">
-
-  <!-- Descrição do site -->
-  <meta name="description" content="Confira o cardápio do Chaves Burguer. Hambúrgueres, acompanhamentos e muito sabor!">
 
   <title>Chaves Burguer | Cardápio</title>
 
-  <!-- Prévia para WhatsApp e redes sociais -->
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="pt_BR">
-  <meta property="og:site_name" content="Chaves Burguer">
-  <meta property="og:title" content="Chaves Burguer | Cardápio">
-  <meta property="og:description" content="Confira nosso cardápio e escolha seu hambúrguer favorito!">
-  <meta property="og:url" content="https://netcodebr.github.io/burguer/cardapio/">
-  <meta property="og:image" content="https://netcodebr.github.io/burguer/cardapio/icons/icon-512.png">
-  <meta property="og:image:secure_url" content="https://netcodebr.github.io/burguer/cardapio/icons/icon-512.png">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="512">
-  <meta property="og:image:height" content="512">
-  <meta property="og:image:alt" content="Chaves Burguer">
+  <meta name="description" content="Confira o cardápio do Chaves Burguer e escolha seu próximo lanche favorito.">
+  <meta name="theme-color" content="#0d0d0e">
 
-  <!-- Prévia para Twitter/X -->
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Chaves Burguer | Cardápio">
-  <meta name="twitter:description" content="Confira nosso cardápio e escolha seu hambúrguer favorito!">
-  <meta name="twitter:image" content="https://netcodebr.github.io/burguer/cardapio/icons/icon-512.png">
-
-  <!-- Ícones e arquivos do site -->
   <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css">
+
+  <style>
+    .notificacao-overlay[hidden] {
+      display: none !important;
+    }
+
+    .notificacao-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(9px);
+      -webkit-backdrop-filter: blur(9px);
+      animation: aparecerFundo 0.25s ease;
+    }
+
+    .notificacao-modal {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      padding: 38px 30px 30px;
+      text-align: center;
+      color: #f5f5f7;
+      background:
+        radial-gradient(ellipse at top, rgba(233, 165, 43, 0.16), transparent 65%),
+        #161618;
+      border: 1px solid rgba(233, 165, 43, 0.45);
+      border-radius: 22px;
+      box-shadow: 0 25px 90px rgba(0, 0, 0, 0.65);
+      animation: aparecerModal 0.35s ease;
+    }
+
+    .notificacao-fechar {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+      font-size: 23px;
+      cursor: pointer;
+    }
+
+    .notificacao-fechar:hover {
+      color: #e9a52b;
+      background: rgba(233,165,43,0.12);
+    }
+
+    .notificacao-marca {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e9a52b;
+      background: rgba(233,165,43,0.12);
+      border: 1px solid rgba(233,165,43,0.35);
+      border-radius: 20px;
+      font-size: 32px;
+    }
+
+    .notificacao-etiqueta {
+      display: block;
+      margin-bottom: 12px;
+      color: #e9a52b;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 3px;
+    }
+
+    .notificacao-modal h2 {
+      margin: 0 0 14px;
+      color: #fff;
+      font-size: clamp(24px, 6vw, 31px);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .notificacao-modal p {
+      margin: 0;
+      color: #b9b9c1;
+      font-size: 15px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .notificacao-confirmar {
+      width: 100%;
+      margin-top: 28px;
+      padding: 15px 20px;
+      color: #17120a;
+      background: #e9a52b;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .notificacao-confirmar:hover {
+      background: #ffc04b;
+      transform: translateY(-2px);
+    }
+
+    @keyframes aparecerFundo {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes aparecerModal {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .notificacao-modal {
+        padding: 36px 22px 24px;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -44,59 +160,89 @@
       <img src="./icons/logo.svg" alt="Chaves Burguer">
     </a>
 
-    <span class="status-loja">
+    <div class="status-loja">
       <span class="status-ponto"></span>
-      Cardápio online
-    </span>
+      Cardápio disponível
+    </div>
   </header>
 
   <main>
-
     <section class="apresentacao">
-      <p class="sobretitulo">SEJA BEM-VINDO</p>
+      <p class="sobretitulo">SABOR QUE MARCA</p>
 
       <h1>
-        O sabor que merece<br>
-        <span>uma mordida!</span>
+        O seu próximo favorito está no
+        <span>Chaves Burguer!</span>
       </h1>
 
-      <p>Confira nosso cardápio e escolha seu favorito.</p>
+      <p>
+        Confira nosso cardápio e escolha o seu lanche favorito.
+        Preparamos tudo com muito sabor para você!
+      </p>
     </section>
 
     <section class="area-cardapio" aria-labelledby="titulo-cardapio">
-
       <div class="titulo-secao">
-        <div>
-          <p class="sobretitulo">ESCOLHA O SEU</p>
-          <h2 id="titulo-cardapio">Nosso cardápio</h2>
-        </div>
+        <h2 id="titulo-cardapio">Nosso Cardápio</h2>
       </div>
 
-      <div
-        id="mensagem"
-        class="mensagem"
-        role="status"
-        aria-live="polite"
-      >
-        Carregando cardápio...
-      </div>
+      <div id="mensagem" class="mensagem" role="status"></div>
 
       <div id="cardapio" class="grade-cardapio"></div>
-
     </section>
-
   </main>
 
   <footer class="rodape">
-    <img src="./icons/logo.svg" alt="" class="logo-rodape">
-
-    <p>
-      © <span id="ano"></span> Chaves Burguer.
-      Todos os direitos reservados.
-    </p>
+    <img class="logo-rodape" src="./icons/logo.svg" alt="Chaves Burguer">
+    <p>© <span id="anoAtual"></span> Chaves Burguer. Todos os direitos reservados.</p>
   </footer>
 
-  <script src="./script.js" defer></script>
+  <div
+    id="modalNotificacao"
+    class="notificacao-overlay"
+    hidden
+    aria-hidden="true"
+  >
+    <section
+      class="notificacao-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="notificacaoTituloPublico"
+      aria-describedby="notificacaoMensagemPublica"
+    >
+      <button
+        id="fecharNotificacao"
+        class="notificacao-fechar"
+        type="button"
+        aria-label="Fechar notificação"
+      >×</button>
+
+      <div class="notificacao-marca" aria-hidden="true">★</div>
+
+      <span class="notificacao-etiqueta">
+        AVISO DO CHAVES BURGUER
+      </span>
+
+      <h2 id="notificacaoTituloPublico"></h2>
+
+      <p id="notificacaoMensagemPublica"></p>
+
+      <button
+        id="confirmarNotificacao"
+        class="notificacao-confirmar"
+        type="button"
+      >
+        VER CARDÁPIO
+      </button>
+    </section>
+  </div>
+
+  <script src="./script.js"></script>
+
+  <script>
+    document.getElementById("anoAtual").textContent =
+      new Date().getFullYear();
+  </script>
 
 </body>
 </html>
