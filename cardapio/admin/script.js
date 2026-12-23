@@ -1,4 +1,3 @@
-
 "use strict";
 
 /* =========================================
@@ -10,7 +9,8 @@ const CONFIG = Object.freeze({
   repositorio: "burguer",
   branch: "main",
   pasta: "cardapio/img",
-  arquivoCardapio: "cardapio/cardapio.json"
+  arquivoCardapio: "cardapio/cardapio.json",
+  arquivoNotificacao: "cardapio/notificacao.json"
 });
 
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
@@ -46,7 +46,17 @@ const el = {
   porcentagemProgresso: $("porcentagemProgresso"),
   textoProgresso: $("textoProgresso"),
 
-  statusPublicacao: $("statusPublicacao")
+  statusPublicacao: $("statusPublicacao"),
+
+  notificacaoAtiva: $("notificacaoAtiva"),
+  notificacaoTitulo: $("notificacaoTitulo"),
+  notificacaoMensagem: $("notificacaoMensagem"),
+  notificacaoValidade: $("notificacaoValidade"),
+  previewNotificacaoTitulo: $("previewNotificacaoTitulo"),
+  previewNotificacaoMensagem: $("previewNotificacaoMensagem"),
+  salvarNotificacao: $("salvarNotificacao"),
+  removerNotificacao: $("removerNotificacao"),
+  statusNotificacao: $("statusNotificacao")
 };
 
 /* =========================================
@@ -71,6 +81,10 @@ let carregando = false;
 let arrasteEmAndamento = false;
 
 let urlsTemporarias = [];
+
+let notificacaoOriginal = null;
+let carregandoNotificacao = false;
+let salvandoNotificacao = false;
 
 /* =========================================
    CAMINHOS
@@ -110,6 +124,14 @@ function bloquearInterface(valor) {
   el.atualizarLista.disabled = valor;
 
   el.imagens.disabled = valor;
+
+  if (el.salvarNotificacao) {
+    el.salvarNotificacao.disabled = valor || salvandoNotificacao;
+  }
+
+  if (el.removerNotificacao) {
+    el.removerNotificacao.disabled = valor || salvandoNotificacao;
+  }
 }
 
 function atualizarProgresso(valor, mensagem) {
@@ -531,7 +553,7 @@ function finalizarArraste() {
 }
 
 /* =========================================
-   ARRASTAR NO CELULAR (TOUCH)
+   ARRASTAR NO CELULAR
 ========================================= */
 
 let toqueOrigem = null;
@@ -660,7 +682,12 @@ function excluirPagina(indice) {
   paginas.splice(indice, 1);
   arquivosAlterados.delete(pagina.arquivo);
 
+  imagensSelecionadas = imagensSelecionadas.filter(
+    arquivo => arquivosAlterados.get(pagina.arquivo) !== arquivo
+  );
+
   renderizarPaginas();
+  renderizarSelecionadas();
 
   mostrarStatus(
     el.statusPublicacao,
@@ -787,7 +814,10 @@ function renderizarSelecionadas() {
         if (posicao !== -1) excluirPagina(posicao);
       }
 
-      imagensSelecionadas.splice(indice, 1);
+      imagensSelecionadas = imagensSelecionadas.filter(
+        itemArquivo => itemArquivo !== arquivo
+      );
+
       renderizarSelecionadas();
     });
 
@@ -850,21 +880,25 @@ async function salvarCaminho(caminho, conteudo, mensagem, sha = null) {
 }
 
 async function excluirArquivoRemoto(nome) {
-  const dados = await consultarCaminho(`${CONFIG.pasta}/${nome}`);
+  const caminho = `${CONFIG.pasta}/${nome}`;
+  const dados = await consultarCaminho(caminho);
 
   if (!dados || !dados.sha) return;
 
-  return requisicaoGitHub(urlArquivo(nome).split("?")[0], {
-    method: "DELETE",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      message: `Removendo ${nome} do cardápio`,
-      sha: dados.sha,
-      branch: CONFIG.branch
-    })
-  });
+  return requisicaoGitHub(
+    `${API}/${codificarCaminho(caminho)}`,
+    {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: `Removendo ${nome} do cardápio`,
+        sha: dados.sha,
+        branch: CONFIG.branch
+      })
+    }
+  );
 }
 
 /* =========================================
@@ -889,7 +923,6 @@ async function publicarCardapio() {
     await garantirConexao();
 
     const nomesAtuais = new Set(paginas.map(p => p.arquivo));
-    const nomesOriginais = new Set(paginasOriginais.map(p => p.arquivo));
 
     const removidas = paginasOriginais.filter(
       pagina => !nomesAtuais.has(pagina.arquivo)
@@ -897,8 +930,6 @@ async function publicarCardapio() {
 
     const totalOperacoes = arquivosAlterados.size + 1 + removidas.length;
     let operacao = 0;
-
-    /* 1. Enviar somente imagens novas ou substituídas */
 
     for (const [nome, arquivo] of arquivosAlterados.entries()) {
       operacao++;
@@ -922,8 +953,6 @@ async function publicarCardapio() {
       );
     }
 
-    /* 2. Atualizar a ordem e a lista do JSON */
-
     operacao++;
 
     atualizarProgresso(
@@ -941,8 +970,6 @@ async function publicarCardapio() {
       "Atualizando organização do cardápio",
       dadosJSON?.sha || null
     );
-
-    /* 3. Excluir somente imagens removidas da lista */
 
     let falhasExclusao = [];
 
@@ -963,8 +990,6 @@ async function publicarCardapio() {
     }
 
     atualizarProgresso(100, "Publicação concluída!");
-
-    /* 4. Atualizar estado local */
 
     paginasOriginais = paginas.map(p => ({ ...p }));
     jsonOriginal = novoJSON;
@@ -1074,6 +1099,315 @@ async function carregarListaRemota() {
 }
 
 /* =========================================
+   NOTIFICAÇÕES: PRÉ-VISUALIZAÇÃO
+========================================= */
+
+function atualizarPreviewNotificacao() {
+  if (!el.previewNotificacaoTitulo) return;
+
+  el.previewNotificacaoTitulo.textContent =
+    el.notificacaoTitulo.value.trim() || "Título da notificação";
+
+  el.previewNotificacaoMensagem.textContent =
+    el.notificacaoMensagem.value.trim() ||
+    "Sua mensagem aparecerá aqui.";
+}
+
+el.notificacaoTitulo.addEventListener(
+  "input",
+  atualizarPreviewNotificacao
+);
+
+el.notificacaoMensagem.addEventListener(
+  "input",
+  atualizarPreviewNotificacao
+);
+
+/* =========================================
+   NOTIFICAÇÕES: PREENCHER FORMULÁRIO
+========================================= */
+
+function preencherFormularioNotificacao(dados = null) {
+  const notificacao = dados || {
+    ativo: false,
+    titulo: "",
+    mensagem: "",
+    validade: ""
+  };
+
+  el.notificacaoAtiva.checked = notificacao.ativo === true;
+  el.notificacaoTitulo.value = notificacao.titulo || "";
+  el.notificacaoMensagem.value = notificacao.mensagem || "";
+  el.notificacaoValidade.value = notificacao.validade || "";
+
+  atualizarPreviewNotificacao();
+}
+
+/* =========================================
+   NOTIFICAÇÕES: CARREGAR DO GITHUB
+========================================= */
+
+async function carregarNotificacaoAdmin() {
+  if (!token || carregandoNotificacao) return;
+
+  carregandoNotificacao = true;
+
+  try {
+    mostrarStatus(
+      el.statusNotificacao,
+      "Carregando notificação publicada...",
+      "aviso"
+    );
+
+    const dados = await consultarCaminho(CONFIG.arquivoNotificacao);
+
+    if (!dados) {
+      notificacaoOriginal = null;
+      preencherFormularioNotificacao();
+
+      mostrarStatus(
+        el.statusNotificacao,
+        "Ainda não existe uma notificação publicada. Você pode criar uma abaixo.",
+        "aviso"
+      );
+
+      return;
+    }
+
+    if (dados.type !== "file" || !dados.content) {
+      throw new Error("Não foi possível ler notificacao.json.");
+    }
+
+    const texto = base64ParaTexto(dados.content);
+    const notificacao = JSON.parse(texto);
+
+    notificacaoOriginal = {
+      sha: dados.sha,
+      dados: {
+        ativo: notificacao.ativo === true,
+        titulo: String(notificacao.titulo || ""),
+        mensagem: String(notificacao.mensagem || ""),
+        validade: String(notificacao.validade || "")
+      }
+    };
+
+    preencherFormularioNotificacao(notificacaoOriginal.dados);
+
+    mostrarStatus(
+      el.statusNotificacao,
+      notificacaoOriginal.dados.ativo
+        ? "Notificação carregada. Ela está ativa no cardápio."
+        : "Notificação carregada, mas está desativada.",
+      "sucesso"
+    );
+
+  } catch (erro) {
+    console.error("Erro ao carregar notificação:", erro);
+
+    mostrarStatus(
+      el.statusNotificacao,
+      `Erro ao carregar notificação: ${erro.message}`,
+      "erro"
+    );
+
+  } finally {
+    carregandoNotificacao = false;
+  }
+}
+
+/* =========================================
+   NOTIFICAÇÕES: SALVAR
+========================================= */
+
+async function salvarNotificacaoAdmin() {
+  if (salvandoNotificacao || publicando) return;
+
+  const titulo = el.notificacaoTitulo.value.trim();
+  const mensagem = el.notificacaoMensagem.value.trim();
+  const validade = el.notificacaoValidade.value;
+
+  if (!titulo) {
+    mostrarStatus(
+      el.statusNotificacao,
+      "Digite o título da notificação.",
+      "erro"
+    );
+    el.notificacaoTitulo.focus();
+    return;
+  }
+
+  if (!mensagem) {
+    mostrarStatus(
+      el.statusNotificacao,
+      "Digite a mensagem da notificação.",
+      "erro"
+    );
+    el.notificacaoMensagem.focus();
+    return;
+  }
+
+  if (
+    validade &&
+    !/^\d{4}-\d{2}-\d{2}$/.test(validade)
+  ) {
+    mostrarStatus(
+      el.statusNotificacao,
+      "A data de validade é inválida.",
+      "erro"
+    );
+    return;
+  }
+
+  salvandoNotificacao = true;
+  el.salvarNotificacao.disabled = true;
+  el.removerNotificacao.disabled = true;
+
+  try {
+    await garantirConexao();
+
+    const notificacao = {
+      ativo: el.notificacaoAtiva.checked,
+      titulo,
+      mensagem,
+      validade
+    };
+
+    mostrarStatus(
+      el.statusNotificacao,
+      "Salvando notificação no GitHub...",
+      "aviso"
+    );
+
+    const existente = await consultarCaminho(
+      CONFIG.arquivoNotificacao
+    );
+
+    await salvarCaminho(
+      CONFIG.arquivoNotificacao,
+      textoParaBase64(
+        JSON.stringify(notificacao, null, 2)
+      ),
+      "Atualizando notificação do cardápio",
+      existente?.sha || null
+    );
+
+    const atualizado = await consultarCaminho(
+      CONFIG.arquivoNotificacao
+    );
+
+    notificacaoOriginal = {
+      sha: atualizado?.sha || null,
+      dados: notificacao
+    };
+
+    mostrarStatus(
+      el.statusNotificacao,
+      notificacao.ativo
+        ? "Notificação publicada e ativada com sucesso!"
+        : "Notificação salva, mas permanece desativada.",
+      "sucesso"
+    );
+
+  } catch (erro) {
+    console.error("Erro ao salvar notificação:", erro);
+
+    mostrarStatus(
+      el.statusNotificacao,
+      `Não foi possível salvar: ${erro.message}`,
+      "erro"
+    );
+
+  } finally {
+    salvandoNotificacao = false;
+    el.salvarNotificacao.disabled = false;
+    el.removerNotificacao.disabled = false;
+  }
+}
+
+el.salvarNotificacao.addEventListener(
+  "click",
+  salvarNotificacaoAdmin
+);
+
+/* =========================================
+   NOTIFICAÇÕES: REMOVER
+========================================= */
+
+async function removerNotificacaoAdmin() {
+  if (salvandoNotificacao || publicando) return;
+
+  const confirmar = confirm(
+    "Deseja remover definitivamente a notificação publicada?\n\n" +
+    "Ela deixará de aparecer no cardápio."
+  );
+
+  if (!confirmar) return;
+
+  salvandoNotificacao = true;
+  el.salvarNotificacao.disabled = true;
+  el.removerNotificacao.disabled = true;
+
+  try {
+    await garantirConexao();
+
+    mostrarStatus(
+      el.statusNotificacao,
+      "Removendo notificação do GitHub...",
+      "aviso"
+    );
+
+    const existente = await consultarCaminho(
+      CONFIG.arquivoNotificacao
+    );
+
+    if (existente?.sha) {
+      await requisicaoGitHub(
+        `${API}/${codificarCaminho(CONFIG.arquivoNotificacao)}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "Removendo notificação do cardápio",
+            sha: existente.sha,
+            branch: CONFIG.branch
+          })
+        }
+      );
+    }
+
+    notificacaoOriginal = null;
+    preencherFormularioNotificacao();
+
+    mostrarStatus(
+      el.statusNotificacao,
+      "Notificação removida com sucesso.",
+      "sucesso"
+    );
+
+  } catch (erro) {
+    console.error("Erro ao remover notificação:", erro);
+
+    mostrarStatus(
+      el.statusNotificacao,
+      `Não foi possível remover: ${erro.message}`,
+      "erro"
+    );
+
+  } finally {
+    salvandoNotificacao = false;
+    el.salvarNotificacao.disabled = false;
+    el.removerNotificacao.disabled = false;
+  }
+}
+
+el.removerNotificacao.addEventListener(
+  "click",
+  removerNotificacaoAdmin
+);
+
+/* =========================================
    ATUALIZAR PAINEL
 ========================================= */
 
@@ -1104,6 +1438,7 @@ async function carregarPainel() {
 
     await carregarDados();
     await carregarListaRemota();
+    await carregarNotificacaoAdmin();
 
     arquivosAlterados.clear();
     imagensSelecionadas = [];
@@ -1195,6 +1530,7 @@ el.formToken.addEventListener("submit", async evento => {
 
     await carregarDados();
     await carregarListaRemota();
+    await carregarNotificacaoAdmin();
 
     renderizarPaginas();
     renderizarSelecionadas();
@@ -1231,7 +1567,7 @@ el.mostrarToken.addEventListener("click", () => {
 ========================================= */
 
 el.sair.addEventListener("click", () => {
-  if (publicando) return;
+  if (publicando || salvandoNotificacao) return;
 
   if (temAlteracoes()) {
     const confirmar = confirm(
@@ -1254,12 +1590,16 @@ el.sair.addEventListener("click", () => {
   jsonOriginal = "";
   shaJSON = null;
 
+  notificacaoOriginal = null;
+
   el.token.value = "";
   el.imagens.value = "";
 
   renderizarPaginas();
   renderizarSelecionadas();
   atualizarResumo();
+
+  preencherFormularioNotificacao();
 
   mostrarStatus(
     el.statusConexao,
@@ -1268,6 +1608,12 @@ el.sair.addEventListener("click", () => {
   );
 
   mostrarStatus(el.statusPublicacao, "");
+
+  mostrarStatus(
+    el.statusNotificacao,
+    "Conecte-se ao GitHub para carregar as notificações.",
+    "aviso"
+  );
 
   esconderProgresso();
 });
@@ -1279,6 +1625,7 @@ el.sair.addEventListener("click", () => {
 renderizarPaginas();
 renderizarSelecionadas();
 atualizarResumo();
+atualizarPreviewNotificacao();
 
 if (token) {
   el.token.value = token;
@@ -1289,6 +1636,7 @@ if (token) {
 
       await carregarDados();
       await carregarListaRemota();
+      await carregarNotificacaoAdmin();
 
       renderizarPaginas();
       renderizarSelecionadas();
