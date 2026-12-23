@@ -2,20 +2,24 @@
 "use strict";
 
 /* =========================================
-   CONFIGURAÇÃO FIXA DO REPOSITÓRIO
+   CONFIGURAÇÃO DO REPOSITÓRIO
 ========================================= */
 
 const CONFIG = Object.freeze({
   dono: "netcodebr",
   repositorio: "burguer",
   branch: "main",
-  pasta: "cardapio",
-  arquivoCardapio: "cardapio.json"
+  pasta: "cardapio/img",
+  arquivoCardapio: "cardapio/cardapio.json"
 });
 
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
 
 const STORAGE_TOKEN = "chaves_burguer_github_token";
+
+/* =========================================
+   ELEMENTOS
+========================================= */
 
 const $ = id => document.getElementById(id);
 
@@ -37,36 +41,35 @@ const el = {
   arquivosPublicados: $("arquivosPublicados")
 };
 
+/* =========================================
+   ESTADO
+========================================= */
+
 let token = sessionStorage.getItem(STORAGE_TOKEN) || "";
 let imagensSelecionadas = [];
 let publicando = false;
 
 /* =========================================
    CAMINHOS
-   TODOS OS ARQUIVOS FICAM EM cardapio/
 ========================================= */
 
-function caminhoArquivo(nome) {
-  return `${CONFIG.pasta}/${nome}`;
-}
-
-function caminhoCodificado(nome) {
-  return caminhoArquivo(nome)
+function codificarCaminho(caminho) {
+  return caminho
     .split("/")
     .map(parte => encodeURIComponent(parte))
     .join("/");
 }
 
-function urlArquivo(nome) {
-  return `${API}/${caminhoCodificado(nome)}?ref=${encodeURIComponent(CONFIG.branch)}`;
+function urlConteudo(caminho) {
+  return `${API}/${codificarCaminho(caminho)}?ref=${encodeURIComponent(CONFIG.branch)}`;
 }
 
 function urlPasta() {
-  return `${API}/${encodeURIComponent(CONFIG.pasta)}?ref=${encodeURIComponent(CONFIG.branch)}`;
+  return urlConteudo(CONFIG.pasta);
 }
 
-function urlRaiz() {
-  return `${API}?ref=${encodeURIComponent(CONFIG.branch)}`;
+function urlArquivo(nome) {
+  return `${API}/${codificarCaminho(`${CONFIG.pasta}/${nome}`)}`;
 }
 
 /* =========================================
@@ -74,6 +77,8 @@ function urlRaiz() {
 ========================================= */
 
 function mostrarStatus(elemento, mensagem, tipo = "") {
+  if (!elemento) return;
+
   elemento.textContent = mensagem;
   elemento.className = `status ${tipo}`;
 }
@@ -131,40 +136,47 @@ async function requisicaoGitHub(url, opcoes = {}) {
 }
 
 /* =========================================
-   CONSULTAR ARQUIVO
+   CONSULTAR CAMINHOS
 ========================================= */
 
-async function consultarArquivo(nome) {
+async function consultarCaminho(caminho) {
   try {
-    return await requisicaoGitHub(urlArquivo(nome));
+    return await requisicaoGitHub(urlConteudo(caminho));
   } catch (erro) {
-    if (erro.status === 404) {
-      return null;
-    }
-
+    if (erro.status === 404) return null;
     throw erro;
   }
 }
 
+async function consultarArquivo(nome) {
+  return consultarCaminho(`${CONFIG.pasta}/${nome}`);
+}
+
+async function consultarJSON() {
+  return consultarCaminho(CONFIG.arquivoCardapio);
+}
+
 /* =========================================
-   VALIDAR CONEXÃO E DESTINO
+   CONEXÃO
 ========================================= */
 
 async function testarConexao() {
-  // Confirma que o repositório existe.
-  await requisicaoGitHub(urlRaiz());
-
-  // Confirma que a pasta cardapio existe.
-  const pasta = await requisicaoGitHub(urlPasta());
-
-  if (!Array.isArray(pasta)) {
-    throw new Error("A pasta cardapio não foi encontrada.");
-  }
+  await requisicaoGitHub(
+    `${API}?ref=${encodeURIComponent(CONFIG.branch)}`
+  );
 
   return true;
 }
 
 async function garantirConexao() {
+  const usuario = el.usuarioGitHub.value.trim();
+
+  if (usuario !== CONFIG.dono) {
+    throw new Error(
+      `Este painel está configurado para ${CONFIG.dono}.`
+    );
+  }
+
   token = el.token.value.trim() ||
     sessionStorage.getItem(STORAGE_TOKEN) ||
     "";
@@ -175,7 +187,7 @@ async function garantirConexao() {
 
   mostrarStatus(
     el.statusConexao,
-    "Verificando repositório e pasta cardapio...",
+    "Verificando repositório...",
     "aviso"
   );
 
@@ -185,7 +197,7 @@ async function garantirConexao() {
 
   mostrarStatus(
     el.statusConexao,
-    "Conectado! Destino confirmado: burguer/cardapio/",
+    `Conectado! Destino: ${CONFIG.dono}/${CONFIG.repositorio}/${CONFIG.pasta}/`,
     "sucesso"
   );
 }
@@ -199,8 +211,10 @@ el.formToken.addEventListener("submit", async evento => {
 
   try {
     token = el.token.value.trim();
+
     await garantirConexao();
     await carregarArquivosPublicados();
+
   } catch (erro) {
     mostrarStatus(
       el.statusConexao,
@@ -210,6 +224,10 @@ el.formToken.addEventListener("submit", async evento => {
   }
 });
 
+/* =========================================
+   MOSTRAR / OCULTAR TOKEN
+========================================= */
+
 el.mostrarToken.addEventListener("click", () => {
   const visivel = el.token.type === "text";
 
@@ -217,8 +235,13 @@ el.mostrarToken.addEventListener("click", () => {
   el.mostrarToken.textContent = visivel ? "Mostrar" : "Ocultar";
 });
 
+/* =========================================
+   DESCONECTAR
+========================================= */
+
 el.sair.addEventListener("click", () => {
   sessionStorage.removeItem(STORAGE_TOKEN);
+
   token = "";
   el.token.value = "";
 
@@ -228,8 +251,13 @@ el.sair.addEventListener("click", () => {
     "aviso"
   );
 
-  el.arquivosPublicados.innerHTML =
-    '<p class="vazio">Conecte-se para consultar os arquivos.</p>';
+  el.arquivosPublicados.replaceChildren();
+
+  const aviso = document.createElement("p");
+  aviso.className = "vazio";
+  aviso.textContent = "Conecte-se para consultar os arquivos.";
+
+  el.arquivosPublicados.appendChild(aviso);
 });
 
 /* =========================================
@@ -267,6 +295,10 @@ el.imagens.addEventListener("change", () => {
   );
 });
 
+/* =========================================
+   TAMANHO DOS ARQUIVOS
+========================================= */
+
 function formatarTamanho(bytes) {
   if (bytes < 1024 * 1024) {
     return `${(bytes / 1024).toFixed(1)} KB`;
@@ -275,12 +307,18 @@ function formatarTamanho(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/* =========================================
+   RENDERIZAR SELECIONADAS
+========================================= */
+
 function renderizarSelecionadas() {
   el.listaSelecionadas.replaceChildren();
 
   if (!imagensSelecionadas.length) {
-    el.listaSelecionadas.innerHTML =
-      '<p class="vazio">Nenhuma imagem selecionada.</p>';
+    const vazio = document.createElement("p");
+    vazio.className = "vazio";
+    vazio.textContent = "Nenhuma imagem selecionada.";
+    el.listaSelecionadas.appendChild(vazio);
     return;
   }
 
@@ -313,7 +351,7 @@ function renderizarSelecionadas() {
 }
 
 /* =========================================
-   CONVERSÃO PARA BASE64
+   CONVERSÃO BASE64
 ========================================= */
 
 function arquivoParaBase64(arquivo) {
@@ -351,34 +389,24 @@ function textoParaBase64(texto) {
 }
 
 /* =========================================
-   SALVAR ARQUIVO
-   SEMPRE EM cardapio/NOME
+   SALVAR ARQUIVO NO GITHUB
 ========================================= */
 
-async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
+async function salvarCaminho(
+  caminho,
+  conteudo,
+  mensagem,
+  sha = null
+) {
   const corpo = {
     message: mensagem,
     content: conteudo,
     branch: CONFIG.branch
   };
 
-  if (sha) {
-    corpo.sha = sha;
-  }
+  if (sha) corpo.sha = sha;
 
-  // Segurança: não permite caminhos fora da pasta cardapio.
-  if (
-    nome.includes("/") ||
-    nome.includes("\\") ||
-    nome === "." ||
-    nome === ".."
-  ) {
-    throw new Error("Nome de arquivo inválido.");
-  }
-
-  const destino = urlArquivo(nome).split("?")[0];
-
-  console.log("DESTINO DO UPLOAD:", destino);
+  const destino = `${API}/${codificarCaminho(caminho)}`;
 
   return requisicaoGitHub(destino, {
     method: "PUT",
@@ -389,12 +417,39 @@ async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
   });
 }
 
+async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
+  return salvarCaminho(
+    `${CONFIG.pasta}/${nome}`,
+    conteudo,
+    mensagem,
+    sha
+  );
+}
+
+async function salvarJSON(conteudo, mensagem, sha = null) {
+  return salvarCaminho(
+    CONFIG.arquivoCardapio,
+    conteudo,
+    mensagem,
+    sha
+  );
+}
+
 /* =========================================
-   LISTAR IMAGENS EM cardapio/
+   LISTAR IMAGENS
 ========================================= */
 
 async function listarImagens() {
-  const arquivos = await requisicaoGitHub(urlPasta());
+  let arquivos;
+
+  try {
+    arquivos = await requisicaoGitHub(urlPasta());
+  } catch (erro) {
+    if (erro.status === 404) return [];
+    throw erro;
+  }
+
+  if (!Array.isArray(arquivos)) return [];
 
   return arquivos.filter(item =>
     item.type === "file" &&
@@ -403,17 +458,13 @@ async function listarImagens() {
 }
 
 /* =========================================
-   EXCLUIR IMAGENS ANTIGAS EM cardapio/
+   EXCLUIR IMAGENS ANTIGAS
 ========================================= */
 
 async function excluirArquivo(arquivo) {
-  if (!/^pagina-\d{2,}\.png$/i.test(arquivo.name)) {
-    return;
-  }
+  if (!/^pagina-\d{2,}\.png$/i.test(arquivo.name)) return;
 
-  const destino = urlArquivo(arquivo.name).split("?")[0];
-
-  await requisicaoGitHub(destino, {
+  await requisicaoGitHub(urlArquivo(arquivo.name), {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json"
@@ -488,13 +539,9 @@ async function publicarCardapio() {
 
     const json = JSON.stringify(novosArquivos, null, 2);
     const base64JSON = textoParaBase64(json);
+    const jsonExistente = await consultarJSON();
 
-    const jsonExistente = await consultarArquivo(
-      CONFIG.arquivoCardapio
-    );
-
-    await salvarArquivo(
-      CONFIG.arquivoCardapio,
+    await salvarJSON(
       base64JSON,
       "Atualizando cardápio",
       jsonExistente?.sha || null
@@ -506,19 +553,38 @@ async function publicarCardapio() {
       novosArquivos.map(item => item.arquivo)
     );
 
+    const falhasExclusao = [];
+
     for (const arquivo of arquivosAntigos) {
       if (!nomesNovos.has(arquivo.name)) {
-        await excluirArquivo(arquivo);
+        try {
+          await excluirArquivo(arquivo);
+        } catch (erro) {
+          console.error(
+            `Erro ao excluir ${arquivo.name}:`,
+            erro
+          );
+
+          falhasExclusao.push(arquivo.name);
+        }
       }
     }
 
     progresso(100, "Publicação concluída!");
 
-    mostrarStatus(
-      el.statusPublicacao,
-      `Sucesso! ${quantidade} página(s) publicadas em burguer/cardapio/.`,
-      "sucesso"
-    );
+    if (falhasExclusao.length) {
+      mostrarStatus(
+        el.statusPublicacao,
+        `Cardápio publicado! Não foi possível remover: ${falhasExclusao.join(", ")}.`,
+        "aviso"
+      );
+    } else {
+      mostrarStatus(
+        el.statusPublicacao,
+        `Sucesso! ${quantidade} página(s) publicadas em ${CONFIG.pasta}/. JSON atualizado em ${CONFIG.arquivoCardapio}.`,
+        "sucesso"
+      );
+    }
 
     imagensSelecionadas = [];
     el.imagens.value = "";
@@ -538,7 +604,7 @@ async function publicarCardapio() {
     } else if (erro.status === 403) {
       mensagem = "Sem permissão. Confira Contents: Read and write.";
     } else if (erro.status === 404) {
-      mensagem = "A pasta cardapio ou o repositório não foi encontrado.";
+      mensagem = "Repositório ou caminho não encontrado. Confira o acesso e o nome do repositório.";
     } else if (erro.status === 409) {
       mensagem = "Conflito no GitHub. Atualize e tente novamente.";
     }
@@ -573,8 +639,10 @@ async function carregarArquivosPublicados() {
     el.arquivosPublicados.replaceChildren();
 
     if (!arquivos.length) {
-      el.arquivosPublicados.innerHTML =
-        '<p class="vazio">Nenhuma imagem publicada em cardapio/.</p>';
+      const vazio = document.createElement("p");
+      vazio.className = "vazio";
+      vazio.textContent = "Nenhuma imagem publicada em cardapio/img/.";
+      el.arquivosPublicados.appendChild(vazio);
       return;
     }
 

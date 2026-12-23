@@ -1,100 +1,184 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111111">
+
   <title>Administração | Chaves Burguer</title>
+
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+
   <header class="topo">
+
     <a href="../" class="voltar">← Ver site</a>
+
     <h1>Chaves <span>Burguer</span></h1>
+
     <p>Painel de gerenciamento do cardápio</p>
+
   </header>
 
   <main class="container">
+
     <section class="painel">
+
       <h2>Conexão com GitHub</h2>
-      <p class="descricao">Conecte seu repositório para publicar o cardápio.</p>
+
+      <p class="descricao">
+        Conecte seu repositório para publicar o cardápio.
+      </p>
 
       <form id="formToken" autocomplete="off">
+
         <label for="usuarioGitHub">Usuário GitHub</label>
-        <input id="usuarioGitHub" type="text"
-          value="netcodebr" autocomplete="username" required>
+
+        <input
+          id="usuarioGitHub"
+          type="text"
+          value="netcodebr"
+          autocomplete="username"
+          required
+        >
 
         <label for="token">Token de acesso</label>
+
         <div class="campo-senha">
-          <input id="token" type="password"
+
+          <input
+            id="token"
+            type="password"
             placeholder="Cole seu token do GitHub"
-            autocomplete="current-password" required>
-          <button type="button" id="mostrarToken">Mostrar</button>
+            autocomplete="current-password"
+            required
+          >
+
+          <button type="button" id="mostrarToken">
+            Mostrar
+          </button>
+
         </div>
 
         <button type="submit" class="botao principal">
           Conectar ao GitHub
         </button>
-        <button type="button" id="sair" class="botao secundario">
+
+        <button
+          type="button"
+          id="sair"
+          class="botao secundario"
+        >
           Desconectar
         </button>
+
       </form>
 
-      <p id="statusConexao" class="status" aria-live="polite">
+      <p
+        id="statusConexao"
+        class="status"
+        aria-live="polite"
+      >
         Não conectado.
       </p>
+
     </section>
 
     <section class="painel">
+
       <h2>Enviar cardápio</h2>
+
       <p class="descricao">
-        Selecione suas imagens PNG. Elas serão publicadas dentro da pasta
-        cardapio do repositório.
+        Selecione suas imagens PNG. Elas serão publicadas dentro
+        da pasta cardapio/img do repositório.
       </p>
 
       <label for="imagens" class="seletor">
+
         <span class="seletor-icone">＋</span>
+
         <strong>Selecionar imagens</strong>
+
         <small>Escolha uma ou mais imagens PNG</small>
+
       </label>
 
-      <input type="file" id="imagens" accept="image/png,.png" multiple>
+      <input
+        type="file"
+        id="imagens"
+        accept="image/png,.png"
+        multiple
+      >
 
       <div id="listaSelecionadas" class="lista"></div>
 
-      <button id="publicar" class="botao principal" type="button">
+      <button
+        id="publicar"
+        class="botao principal"
+        type="button"
+      >
         Publicar cardápio
       </button>
 
       <div id="areaProgresso" class="progresso-area" hidden>
+
         <div class="progresso-fundo">
-          <div id="barraProgresso" class="progresso-barra"></div>
+
+          <div
+            id="barraProgresso"
+            class="progresso-barra"
+          ></div>
+
         </div>
-        <p id="textoProgresso">Preparando publicação...</p>
+
+        <p id="textoProgresso">
+          Preparando publicação...
+        </p>
+
       </div>
 
-      <p id="statusPublicacao" class="status" aria-live="polite"></p>
+      <p
+        id="statusPublicacao"
+        class="status"
+        aria-live="polite"
+      ></p>
+
     </section>
 
     <section class="painel">
+
       <h2>Arquivos publicados</h2>
+
       <p class="descricao">
-        Arquivos encontrados dentro de cardapio/.
+        Arquivos encontrados dentro de cardapio/img/.
       </p>
 
-      <button id="atualizarLista" class="botao secundario" type="button">
+      <button
+        id="atualizarLista"
+        class="botao secundario"
+        type="button"
+      >
         Atualizar lista
       </button>
 
       <div id="arquivosPublicados" class="lista">
-        <p class="vazio">Conecte-se para consultar os arquivos.</p>
+
+        <p class="vazio">
+          Conecte-se para consultar os arquivos.
+        </p>
+
       </div>
+
     </section>
+
   </main>
 
-  <footer>Chaves Burguer · Painel administrativo</footer>
+  <footer>
+    Chaves Burguer · Painel administrativo
+  </footer>
 
-  <script src="./script.js"></script>
+  <script src="./script.js" defer></script>
+
 </body>
 </html>

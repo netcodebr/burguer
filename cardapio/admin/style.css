@@ -1,10 +1,10 @@
-
 * {
   box-sizing: border-box;
 }
 
 :root {
   color-scheme: dark;
+
   --fundo: #101010;
   --painel: #1c1c1c;
   --borda: #333;
