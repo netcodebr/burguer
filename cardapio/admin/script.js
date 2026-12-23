@@ -2,7 +2,7 @@
 "use strict";
 
 /* =========================================
-   CONFIGURAÇÃO DO REPOSITÓRIO
+   CONFIGURAÇÃO
 ========================================= */
 
 const CONFIG = Object.freeze({
@@ -14,7 +14,6 @@ const CONFIG = Object.freeze({
 });
 
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
-
 const STORAGE_TOKEN = "chaves_burguer_github_token";
 
 /* =========================================
@@ -30,15 +29,24 @@ const el = {
   mostrarToken: $("mostrarToken"),
   sair: $("sair"),
   statusConexao: $("statusConexao"),
+
   imagens: $("imagens"),
   listaSelecionadas: $("listaSelecionadas"),
+  arquivosPublicados: $("arquivosPublicados"),
+
   publicar: $("publicar"),
-  statusPublicacao: $("statusPublicacao"),
+  descartar: $("descartar"),
+  atualizarLista: $("atualizarLista"),
+
+  totalPaginas: $("totalPaginas"),
+  totalAlteracoes: $("totalAlteracoes"),
+
   areaProgresso: $("areaProgresso"),
   barraProgresso: $("barraProgresso"),
+  porcentagemProgresso: $("porcentagemProgresso"),
   textoProgresso: $("textoProgresso"),
-  atualizarLista: $("atualizarLista"),
-  arquivosPublicados: $("arquivosPublicados")
+
+  statusPublicacao: $("statusPublicacao")
 };
 
 /* =========================================
@@ -46,8 +54,23 @@ const el = {
 ========================================= */
 
 let token = sessionStorage.getItem(STORAGE_TOKEN) || "";
+
+let paginas = [];
+let paginasOriginais = [];
+
+let arquivosAlterados = new Map();
 let imagensSelecionadas = [];
+
+let arquivosRemotos = new Map();
+
+let jsonOriginal = "";
+let shaJSON = null;
+
 let publicando = false;
+let carregando = false;
+let arrasteEmAndamento = false;
+
+let urlsTemporarias = [];
 
 /* =========================================
    CAMINHOS
@@ -64,12 +87,8 @@ function urlConteudo(caminho) {
   return `${API}/${codificarCaminho(caminho)}?ref=${encodeURIComponent(CONFIG.branch)}`;
 }
 
-function urlPasta() {
-  return urlConteudo(CONFIG.pasta);
-}
-
 function urlArquivo(nome) {
-  return `${API}/${codificarCaminho(`${CONFIG.pasta}/${nome}`)}`;
+  return urlConteudo(`${CONFIG.pasta}/${nome}`);
 }
 
 /* =========================================
@@ -83,32 +102,89 @@ function mostrarStatus(elemento, mensagem, tipo = "") {
   elemento.className = `status ${tipo}`;
 }
 
-function progresso(valor, mensagem) {
+function bloquearInterface(valor) {
+  publicando = valor;
+
+  el.publicar.disabled = valor || !temAlteracoes();
+  el.descartar.disabled = valor || !temAlteracoes();
+  el.atualizarLista.disabled = valor;
+
+  el.imagens.disabled = valor;
+}
+
+function atualizarProgresso(valor, mensagem) {
+  const percentual = Math.max(0, Math.min(100, valor));
+
   el.areaProgresso.hidden = false;
-  el.barraProgresso.style.width = `${valor}%`;
+  el.barraProgresso.style.width = `${percentual}%`;
+  el.porcentagemProgresso.textContent = `${percentual}%`;
   el.textoProgresso.textContent = mensagem;
 }
 
-function finalizarProgresso() {
+function esconderProgresso() {
   el.areaProgresso.hidden = true;
   el.barraProgresso.style.width = "0%";
+  el.porcentagemProgresso.textContent = "0%";
 }
 
-function bloquearPublicacao(valor) {
-  publicando = valor;
-  el.publicar.disabled = valor;
-  el.publicar.textContent = valor
-    ? "Publicando..."
-    : "Publicar cardápio";
+function formatarTamanho(bytes) {
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 /* =========================================
-   API DO GITHUB
+   CONTROLE DE ALTERAÇÕES
+========================================= */
+
+function temAlteracoes() {
+  if (arquivosAlterados.size > 0) return true;
+
+  if (paginas.length !== paginasOriginais.length) return true;
+
+  return paginas.some((pagina, indice) => {
+    const original = paginasOriginais[indice];
+
+    return !original ||
+      original.arquivo !== pagina.arquivo ||
+      original.nome !== pagina.nome;
+  });
+}
+
+function contarAlteracoes() {
+  const atuais = new Set(paginas.map(p => p.arquivo));
+  const originais = new Set(paginasOriginais.map(p => p.arquivo));
+
+  let removidas = 0;
+
+  originais.forEach(nome => {
+    if (!atuais.has(nome)) removidas++;
+  });
+
+  const novas = paginas.filter(p => !originais.has(p.arquivo)).length;
+
+  return arquivosAlterados.size + removidas + novas;
+}
+
+function atualizarResumo() {
+  el.totalPaginas.textContent = paginas.length;
+  el.totalAlteracoes.textContent = contarAlteracoes();
+
+  const alteracoes = temAlteracoes();
+
+  el.publicar.disabled = publicando || !alteracoes;
+  el.descartar.disabled = publicando || !alteracoes;
+}
+
+/* =========================================
+   API GITHUB
 ========================================= */
 
 async function requisicaoGitHub(url, opcoes = {}) {
   if (!token) {
-    throw new Error("Informe seu token do GitHub.");
+    throw new Error("Conecte-se ao GitHub primeiro.");
   }
 
   const resposta = await fetch(url, {
@@ -135,10 +211,6 @@ async function requisicaoGitHub(url, opcoes = {}) {
   return dados;
 }
 
-/* =========================================
-   CONSULTAR CAMINHOS
-========================================= */
-
 async function consultarCaminho(caminho) {
   try {
     return await requisicaoGitHub(urlConteudo(caminho));
@@ -148,13 +220,921 @@ async function consultarCaminho(caminho) {
   }
 }
 
-async function consultarArquivo(nome) {
-  return consultarCaminho(`${CONFIG.pasta}/${nome}`);
+async function listarArquivosRemotos() {
+  let dados;
+
+  try {
+    dados = await requisicaoGitHub(urlConteudo(CONFIG.pasta));
+  } catch (erro) {
+    if (erro.status === 404) return [];
+    throw erro;
+  }
+
+  if (!Array.isArray(dados)) return [];
+
+  return dados.filter(item =>
+    item.type === "file" &&
+    /^pagina-\d{2,}\.png$/i.test(item.name)
+  );
 }
 
-async function consultarJSON() {
-  return consultarCaminho(CONFIG.arquivoCardapio);
+/* =========================================
+   CONVERTER BASE64
+========================================= */
+
+function base64ParaTexto(base64) {
+  const limpo = base64.replace(/\s/g, "");
+  const binario = atob(limpo);
+
+  const bytes = Uint8Array.from(
+    binario,
+    caractere => caractere.charCodeAt(0)
+  );
+
+  return new TextDecoder().decode(bytes);
 }
+
+function textoParaBase64(texto) {
+  const bytes = new TextEncoder().encode(texto);
+  let binario = "";
+
+  bytes.forEach(byte => {
+    binario += String.fromCharCode(byte);
+  });
+
+  return btoa(binario);
+}
+
+/* =========================================
+   CONSULTAR CARDÁPIO
+========================================= */
+
+async function carregarDados() {
+  const dados = await consultarCaminho(CONFIG.arquivoCardapio);
+
+  if (!dados) {
+    paginas = [];
+    paginasOriginais = [];
+    jsonOriginal = "";
+    shaJSON = null;
+    return;
+  }
+
+  if (dados.type !== "file" || !dados.content) {
+    throw new Error("Não foi possível ler o cardapio.json.");
+  }
+
+  const texto = base64ParaTexto(dados.content);
+  const lista = JSON.parse(texto);
+
+  if (!Array.isArray(lista)) {
+    throw new Error("O cardapio.json não possui um formato válido.");
+  }
+
+  paginas = lista.map((item, indice) => {
+    const arquivo = String(item.arquivo || "").trim();
+
+    if (!/^pagina-\d{2,}\.png$/i.test(arquivo)) {
+      throw new Error(`Nome de arquivo inválido na página ${indice + 1}.`);
+    }
+
+    return {
+      nome: String(item.nome || `Cardápio - Página ${indice + 1}`),
+      arquivo
+    };
+  });
+
+  paginasOriginais = paginas.map(p => ({ ...p }));
+
+  jsonOriginal = JSON.stringify(paginasOriginais, null, 2);
+  shaJSON = dados.sha;
+}
+
+/* =========================================
+   PREVIEW DAS IMAGENS
+========================================= */
+
+function limparURLsTemporarias() {
+  urlsTemporarias.forEach(url => URL.revokeObjectURL(url));
+  urlsTemporarias = [];
+}
+
+function obterImagem(pagina) {
+  const arquivoLocal = arquivosAlterados.get(pagina.arquivo);
+
+  if (arquivoLocal) {
+    const url = URL.createObjectURL(arquivoLocal);
+    urlsTemporarias.push(url);
+    return url;
+  }
+
+  return `https://raw.githubusercontent.com/${CONFIG.dono}/${CONFIG.repositorio}/${CONFIG.branch}/${CONFIG.pasta}/${encodeURIComponent(pagina.arquivo)}`;
+}
+
+/* =========================================
+   RENDERIZAR PÁGINAS
+========================================= */
+
+function renderizarPaginas() {
+  limparURLsTemporarias();
+  el.arquivosPublicados.replaceChildren();
+
+  if (!paginas.length) {
+    const vazio = document.createElement("div");
+    vazio.className = "estado-vazio";
+
+    const icone = document.createElement("span");
+    icone.className = "estado-icone";
+    icone.textContent = "▧";
+
+    const titulo = document.createElement("strong");
+    titulo.textContent = "Nenhuma página cadastrada";
+
+    const descricao = document.createElement("p");
+    descricao.textContent = "Adicione imagens para montar seu cardápio.";
+
+    vazio.append(icone, titulo, descricao);
+    el.arquivosPublicados.appendChild(vazio);
+
+    atualizarResumo();
+    return;
+  }
+
+  paginas.forEach((pagina, indice) => {
+    const item = document.createElement("article");
+    item.className = "pagina-item";
+    item.dataset.index = indice;
+    item.draggable = true;
+
+    const foiAlterada = arquivosAlterados.has(pagina.arquivo);
+
+    if (foiAlterada) {
+      item.classList.add("alterada");
+    }
+
+    const imagemArea = document.createElement("div");
+    imagemArea.className = "pagina-imagem";
+
+    const imagem = document.createElement("img");
+    imagem.src = obterImagem(pagina);
+    imagem.alt = pagina.nome;
+    imagem.loading = "lazy";
+
+    imagem.addEventListener("error", () => {
+      imagem.alt = "Não foi possível carregar esta imagem.";
+      imagem.style.opacity = ".2";
+    });
+
+    const numero = document.createElement("span");
+    numero.className = "numero-pagina";
+    numero.textContent = String(indice + 1).padStart(2, "0");
+
+    imagemArea.append(imagem, numero);
+
+    if (foiAlterada) {
+      const etiqueta = document.createElement("span");
+      etiqueta.className = "etiqueta-alterada";
+      etiqueta.textContent = "SUBSTITUÍDA";
+      imagemArea.appendChild(etiqueta);
+    }
+
+    const informacoes = document.createElement("div");
+    informacoes.className = "pagina-info";
+
+    const nome = document.createElement("strong");
+    nome.className = "pagina-nome";
+    nome.textContent = pagina.nome;
+
+    const arquivo = document.createElement("small");
+    arquivo.className = "pagina-arquivo";
+    arquivo.textContent = pagina.arquivo;
+
+    const acoes = document.createElement("div");
+    acoes.className = "pagina-acoes";
+
+    const arrastar = document.createElement("button");
+    arrastar.type = "button";
+    arrastar.className = "acao-pagina arrastar";
+    arrastar.textContent = "↕ Mover";
+    arrastar.title = "Arraste para mudar a posição";
+    arrastar.setAttribute("aria-label", `Mover ${pagina.nome}`);
+
+    const substituir = document.createElement("button");
+    substituir.type = "button";
+    substituir.className = "acao-pagina";
+    substituir.textContent = "Trocar foto";
+    substituir.addEventListener("click", () => {
+      selecionarSubstituicao(indice);
+    });
+
+    const excluir = document.createElement("button");
+    excluir.type = "button";
+    excluir.className = "acao-pagina excluir";
+    excluir.textContent = "Excluir";
+    excluir.addEventListener("click", () => {
+      excluirPagina(indice);
+    });
+
+    acoes.append(arrastar, substituir, excluir);
+    informacoes.append(nome, arquivo, acoes);
+    item.append(imagemArea, informacoes);
+
+    el.arquivosPublicados.appendChild(item);
+  });
+
+  atualizarResumo();
+}
+
+/* =========================================
+   ARRASTAR E REORDENAR
+========================================= */
+
+let indiceArrastado = null;
+
+function moverPagina(origem, destino) {
+  if (
+    origem === null ||
+    destino === null ||
+    origem === destino ||
+    origem < 0 ||
+    destino < 0 ||
+    origem >= paginas.length ||
+    destino >= paginas.length
+  ) {
+    return;
+  }
+
+  const [pagina] = paginas.splice(origem, 1);
+  paginas.splice(destino, 0, pagina);
+
+  renderizarPaginas();
+}
+
+el.arquivosPublicados.addEventListener("dragstart", evento => {
+  const item = evento.target.closest(".pagina-item");
+
+  if (!item || publicando) {
+    evento.preventDefault();
+    return;
+  }
+
+  indiceArrastado = Number(item.dataset.index);
+  arrasteEmAndamento = true;
+
+  item.classList.add("em-arraste");
+
+  if (evento.dataTransfer) {
+    evento.dataTransfer.effectAllowed = "move";
+    evento.dataTransfer.setData("text/plain", String(indiceArrastado));
+  }
+});
+
+el.arquivosPublicados.addEventListener("dragover", evento => {
+  if (!arrasteEmAndamento) return;
+
+  evento.preventDefault();
+
+  const item = evento.target.closest(".pagina-item");
+  if (!item) return;
+
+  const destino = Number(item.dataset.index);
+
+  document.querySelectorAll(".pagina-item").forEach(card => {
+    card.classList.remove("em-arraste");
+  });
+
+  item.classList.add("em-arraste");
+
+  if (indiceArrastado !== null && destino !== indiceArrastado) {
+    moverPagina(indiceArrastado, destino);
+    indiceArrastado = destino;
+  }
+});
+
+el.arquivosPublicados.addEventListener("drop", evento => {
+  if (!arrasteEmAndamento) return;
+  evento.preventDefault();
+  finalizarArraste();
+});
+
+el.arquivosPublicados.addEventListener("dragend", finalizarArraste);
+
+function finalizarArraste() {
+  indiceArrastado = null;
+  arrasteEmAndamento = false;
+
+  document.querySelectorAll(".pagina-item").forEach(item => {
+    item.classList.remove("em-arraste");
+  });
+
+  atualizarResumo();
+}
+
+/* =========================================
+   ARRASTAR NO CELULAR (TOUCH)
+========================================= */
+
+let toqueOrigem = null;
+let toqueDestino = null;
+
+el.arquivosPublicados.addEventListener("pointerdown", evento => {
+  const alca = evento.target.closest(".arrastar");
+
+  if (!alca || publicando || evento.pointerType === "mouse") return;
+
+  const item = alca.closest(".pagina-item");
+  if (!item) return;
+
+  toqueOrigem = Number(item.dataset.index);
+  toqueDestino = toqueOrigem;
+  arrasteEmAndamento = true;
+});
+
+document.addEventListener("pointermove", evento => {
+  if (toqueOrigem === null || !arrasteEmAndamento) return;
+
+  const elemento = document.elementFromPoint(
+    evento.clientX,
+    evento.clientY
+  );
+
+  const item = elemento?.closest(".pagina-item");
+
+  if (!item) return;
+
+  const destino = Number(item.dataset.index);
+
+  if (
+    Number.isInteger(destino) &&
+    destino !== toqueDestino &&
+    destino >= 0 &&
+    destino < paginas.length
+  ) {
+    moverPagina(toqueOrigem, destino);
+    toqueOrigem = destino;
+    toqueDestino = destino;
+  }
+});
+
+document.addEventListener("pointerup", () => {
+  if (toqueOrigem === null) return;
+
+  toqueOrigem = null;
+  toqueDestino = null;
+  arrasteEmAndamento = false;
+
+  atualizarResumo();
+});
+
+/* =========================================
+   SUBSTITUIR UMA PÁGINA
+========================================= */
+
+function selecionarSubstituicao(indice) {
+  if (publicando) return;
+
+  const pagina = paginas[indice];
+  if (!pagina) return;
+
+  const seletor = document.createElement("input");
+  seletor.type = "file";
+  seletor.accept = "image/png,.png";
+
+  seletor.addEventListener("change", () => {
+    const arquivo = seletor.files?.[0];
+
+    if (!arquivo) return;
+
+    if (
+      arquivo.type !== "image/png" &&
+      !arquivo.name.toLowerCase().endsWith(".png")
+    ) {
+      mostrarStatus(
+        el.statusPublicacao,
+        "Selecione uma imagem PNG.",
+        "erro"
+      );
+      return;
+    }
+
+    if (arquivo.size > 100 * 1024 * 1024) {
+      mostrarStatus(
+        el.statusPublicacao,
+        "A imagem ultrapassa o limite de 100 MB.",
+        "erro"
+      );
+      return;
+    }
+
+    arquivosAlterados.set(pagina.arquivo, arquivo);
+
+    mostrarStatus(
+      el.statusPublicacao,
+      `${pagina.arquivo} será substituída. As outras páginas serão mantidas.`,
+      "sucesso"
+    );
+
+    renderizarPaginas();
+  });
+
+  seletor.click();
+}
+
+/* =========================================
+   EXCLUIR UMA PÁGINA
+========================================= */
+
+function excluirPagina(indice) {
+  if (publicando) return;
+
+  const pagina = paginas[indice];
+  if (!pagina) return;
+
+  const confirmar = confirm(
+    `Deseja remover "${pagina.nome}" do cardápio?\n\n` +
+    "A exclusão só será efetivada no GitHub depois de publicar as alterações."
+  );
+
+  if (!confirmar) return;
+
+  paginas.splice(indice, 1);
+  arquivosAlterados.delete(pagina.arquivo);
+
+  renderizarPaginas();
+
+  mostrarStatus(
+    el.statusPublicacao,
+    `${pagina.nome} marcada para remoção. Publique para confirmar.`,
+    "aviso"
+  );
+}
+
+/* =========================================
+   ADICIONAR NOVAS PÁGINAS
+========================================= */
+
+function proximoNumeroArquivo() {
+  const numeros = [];
+
+  arquivosRemotos.forEach((arquivo, nome) => {
+    const resultado = nome.match(/^pagina-(\d+)\.png$/i);
+    if (resultado) numeros.push(Number(resultado[1]));
+  });
+
+  paginas.forEach(pagina => {
+    const resultado = pagina.arquivo.match(/^pagina-(\d+)\.png$/i);
+    if (resultado) numeros.push(Number(resultado[1]));
+  });
+
+  return (numeros.length ? Math.max(...numeros) : 0) + 1;
+}
+
+el.imagens.addEventListener("change", () => {
+  if (publicando) return;
+
+  const arquivos = Array.from(el.imagens.files || []);
+
+  const invalidos = arquivos.filter(arquivo =>
+    arquivo.type !== "image/png" &&
+    !arquivo.name.toLowerCase().endsWith(".png")
+  );
+
+  if (invalidos.length) {
+    mostrarStatus(
+      el.statusPublicacao,
+      "Selecione somente imagens PNG.",
+      "erro"
+    );
+
+    el.imagens.value = "";
+    return;
+  }
+
+  if (!arquivos.length) return;
+
+  let numero = proximoNumeroArquivo();
+
+  arquivos.forEach(arquivo => {
+    if (arquivo.size > 100 * 1024 * 1024) {
+      mostrarStatus(
+        el.statusPublicacao,
+        `${arquivo.name} ultrapassa o limite de 100 MB.`,
+        "erro"
+      );
+      return;
+    }
+
+    const nome = `pagina-${String(numero).padStart(2, "0")}.png`;
+
+    paginas.push({
+      nome: `Cardápio - Página ${paginas.length + 1}`,
+      arquivo: nome
+    });
+
+    arquivosAlterados.set(nome, arquivo);
+    imagensSelecionadas.push(arquivo);
+
+    numero++;
+  });
+
+  el.imagens.value = "";
+
+  renderizarPaginas();
+  renderizarSelecionadas();
+
+  mostrarStatus(
+    el.statusPublicacao,
+    "Novas páginas adicionadas. Publique para salvar no GitHub.",
+    "sucesso"
+  );
+});
+
+/* =========================================
+   LISTA DE SELECIONADAS
+========================================= */
+
+function renderizarSelecionadas() {
+  el.listaSelecionadas.replaceChildren();
+
+  if (!imagensSelecionadas.length) return;
+
+  imagensSelecionadas.forEach((arquivo, indice) => {
+    const item = document.createElement("div");
+    item.className = "item-selecionado";
+
+    const info = document.createElement("div");
+
+    const nome = document.createElement("strong");
+    nome.textContent = arquivo.name;
+
+    const tamanho = document.createElement("small");
+    tamanho.textContent = formatarTamanho(arquivo.size);
+
+    info.append(nome, tamanho);
+
+    const remover = document.createElement("button");
+    remover.type = "button";
+    remover.className = "remover-selecionado";
+    remover.textContent = "Remover";
+
+    remover.addEventListener("click", () => {
+      const pagina = paginas.find(p =>
+        arquivosAlterados.get(p.arquivo) === arquivo
+      );
+
+      if (pagina) {
+        const posicao = paginas.indexOf(pagina);
+        if (posicao !== -1) excluirPagina(posicao);
+      }
+
+      imagensSelecionadas.splice(indice, 1);
+      renderizarSelecionadas();
+    });
+
+    item.append(info, remover);
+    el.listaSelecionadas.appendChild(item);
+  });
+}
+
+/* =========================================
+   CONVERTER ARQUIVO PARA BASE64
+========================================= */
+
+function arquivoParaBase64(arquivo) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+
+    leitor.onload = () => {
+      const resultado = String(leitor.result);
+      const base64 = resultado.split(",")[1];
+
+      if (!base64) {
+        reject(new Error(`Não foi possível ler ${arquivo.name}.`));
+        return;
+      }
+
+      resolve(base64);
+    };
+
+    leitor.onerror = () => {
+      reject(new Error(`Erro ao ler ${arquivo.name}.`));
+    };
+
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+/* =========================================
+   SALVAR ARQUIVOS NO GITHUB
+========================================= */
+
+async function salvarCaminho(caminho, conteudo, mensagem, sha = null) {
+  const corpo = {
+    message: mensagem,
+    content: conteudo,
+    branch: CONFIG.branch
+  };
+
+  if (sha) corpo.sha = sha;
+
+  return requisicaoGitHub(
+    `${API}/${codificarCaminho(caminho)}`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(corpo)
+    }
+  );
+}
+
+async function excluirArquivoRemoto(nome) {
+  const dados = await consultarCaminho(`${CONFIG.pasta}/${nome}`);
+
+  if (!dados || !dados.sha) return;
+
+  return requisicaoGitHub(urlArquivo(nome).split("?")[0], {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      message: `Removendo ${nome} do cardápio`,
+      sha: dados.sha,
+      branch: CONFIG.branch
+    })
+  });
+}
+
+/* =========================================
+   PUBLICAÇÃO INTELIGENTE
+========================================= */
+
+async function publicarCardapio() {
+  if (publicando) return;
+
+  if (!temAlteracoes()) {
+    mostrarStatus(
+      el.statusPublicacao,
+      "Não existem alterações para publicar.",
+      "aviso"
+    );
+    return;
+  }
+
+  bloquearInterface(true);
+
+  try {
+    await garantirConexao();
+
+    const nomesAtuais = new Set(paginas.map(p => p.arquivo));
+    const nomesOriginais = new Set(paginasOriginais.map(p => p.arquivo));
+
+    const removidas = paginasOriginais.filter(
+      pagina => !nomesAtuais.has(pagina.arquivo)
+    );
+
+    const totalOperacoes = arquivosAlterados.size + 1 + removidas.length;
+    let operacao = 0;
+
+    /* 1. Enviar somente imagens novas ou substituídas */
+
+    for (const [nome, arquivo] of arquivosAlterados.entries()) {
+      operacao++;
+
+      atualizarProgresso(
+        Math.round((operacao / totalOperacoes) * 85),
+        `Enviando ${nome}...`
+      );
+
+      const base64 = await arquivoParaBase64(arquivo);
+
+      const existente = await consultarCaminho(
+        `${CONFIG.pasta}/${nome}`
+      );
+
+      await salvarCaminho(
+        `${CONFIG.pasta}/${nome}`,
+        base64,
+        `Atualizando imagem ${nome}`,
+        existente?.sha || null
+      );
+    }
+
+    /* 2. Atualizar a ordem e a lista do JSON */
+
+    operacao++;
+
+    atualizarProgresso(
+      Math.round((operacao / totalOperacoes) * 85),
+      "Atualizando a ordem do cardápio..."
+    );
+
+    const novoJSON = JSON.stringify(paginas, null, 2);
+
+    const dadosJSON = await consultarCaminho(CONFIG.arquivoCardapio);
+
+    await salvarCaminho(
+      CONFIG.arquivoCardapio,
+      textoParaBase64(novoJSON),
+      "Atualizando organização do cardápio",
+      dadosJSON?.sha || null
+    );
+
+    /* 3. Excluir somente imagens removidas da lista */
+
+    let falhasExclusao = [];
+
+    for (const pagina of removidas) {
+      operacao++;
+
+      atualizarProgresso(
+        Math.round((operacao / totalOperacoes) * 85),
+        `Removendo ${pagina.arquivo}...`
+      );
+
+      try {
+        await excluirArquivoRemoto(pagina.arquivo);
+      } catch (erro) {
+        console.error(`Falha ao remover ${pagina.arquivo}:`, erro);
+        falhasExclusao.push(pagina.arquivo);
+      }
+    }
+
+    atualizarProgresso(100, "Publicação concluída!");
+
+    /* 4. Atualizar estado local */
+
+    paginasOriginais = paginas.map(p => ({ ...p }));
+    jsonOriginal = novoJSON;
+
+    arquivosAlterados.clear();
+    imagensSelecionadas = [];
+
+    await carregarListaRemota();
+
+    renderizarPaginas();
+    renderizarSelecionadas();
+    atualizarResumo();
+
+    if (falhasExclusao.length) {
+      mostrarStatus(
+        el.statusPublicacao,
+        `Cardápio atualizado, mas não foi possível excluir: ${falhasExclusao.join(", ")}. Você pode tentar novamente.`,
+        "aviso"
+      );
+    } else {
+      mostrarStatus(
+        el.statusPublicacao,
+        "Cardápio publicado com sucesso! Somente as imagens necessárias foram alteradas.",
+        "sucesso"
+      );
+    }
+
+    setTimeout(esconderProgresso, 2200);
+
+  } catch (erro) {
+    console.error("Erro na publicação:", erro);
+
+    let mensagem = erro.message;
+
+    if (erro.status === 401) {
+      mensagem = "Token inválido ou expirado.";
+    } else if (erro.status === 403) {
+      mensagem = "Sem permissão. Confira Contents: Read and write no token.";
+    } else if (erro.status === 404) {
+      mensagem = "Repositório ou caminho não encontrado. Confira o acesso ao repositório.";
+    } else if (erro.status === 409 || erro.status === 422) {
+      mensagem = "Conflito no GitHub. Atualize os dados e tente novamente.";
+    }
+
+    mostrarStatus(
+      el.statusPublicacao,
+      `Erro na publicação: ${mensagem}`,
+      "erro"
+    );
+
+    esconderProgresso();
+
+  } finally {
+    publicando = false;
+    bloquearInterface(false);
+    atualizarResumo();
+  }
+}
+
+el.publicar.addEventListener("click", publicarCardapio);
+
+/* =========================================
+   DESCARTAR ALTERAÇÕES
+========================================= */
+
+function descartarAlteracoes() {
+  if (publicando || !temAlteracoes()) return;
+
+  const confirmar = confirm(
+    "Deseja descartar todas as alterações ainda não publicadas?"
+  );
+
+  if (!confirmar) return;
+
+  paginas = paginasOriginais.map(p => ({ ...p }));
+
+  arquivosAlterados.clear();
+  imagensSelecionadas = [];
+
+  el.imagens.value = "";
+
+  renderizarPaginas();
+  renderizarSelecionadas();
+  atualizarResumo();
+
+  mostrarStatus(
+    el.statusPublicacao,
+    "Alterações descartadas. O cardápio voltou à última versão publicada.",
+    "aviso"
+  );
+}
+
+el.descartar.addEventListener("click", descartarAlteracoes);
+
+/* =========================================
+   CARREGAR LISTA REMOTA
+========================================= */
+
+async function carregarListaRemota() {
+  const arquivos = await listarArquivosRemotos();
+
+  arquivosRemotos.clear();
+
+  arquivos.forEach(arquivo => {
+    arquivosRemotos.set(arquivo.name, arquivo);
+  });
+}
+
+/* =========================================
+   ATUALIZAR PAINEL
+========================================= */
+
+async function carregarPainel() {
+  if (!token) {
+    throw new Error("Conecte-se ao GitHub primeiro.");
+  }
+
+  if (temAlteracoes()) {
+    const confirmar = confirm(
+      "Existem alterações ainda não publicadas.\n\n" +
+      "Atualizar agora descartará essas alterações e carregará a versão do GitHub.\n\n" +
+      "Deseja continuar?"
+    );
+
+    if (!confirmar) return;
+  }
+
+  carregando = true;
+  el.atualizarLista.disabled = true;
+
+  try {
+    mostrarStatus(
+      el.statusPublicacao,
+      "Atualizando informações do GitHub...",
+      "aviso"
+    );
+
+    await carregarDados();
+    await carregarListaRemota();
+
+    arquivosAlterados.clear();
+    imagensSelecionadas = [];
+
+    renderizarPaginas();
+    renderizarSelecionadas();
+    atualizarResumo();
+
+    mostrarStatus(
+      el.statusPublicacao,
+      "Lista atualizada com sucesso.",
+      "sucesso"
+    );
+
+  } finally {
+    carregando = false;
+    el.atualizarLista.disabled = publicando;
+  }
+}
+
+el.atualizarLista.addEventListener("click", async () => {
+  try {
+    await carregarPainel();
+  } catch (erro) {
+    mostrarStatus(
+      el.statusPublicacao,
+      `Erro ao atualizar: ${erro.message}`,
+      "erro"
+    );
+  }
+});
 
 /* =========================================
    CONEXÃO
@@ -177,7 +1157,8 @@ async function garantirConexao() {
     );
   }
 
-  token = el.token.value.trim() ||
+  token =
+    el.token.value.trim() ||
     sessionStorage.getItem(STORAGE_TOKEN) ||
     "";
 
@@ -187,7 +1168,7 @@ async function garantirConexao() {
 
   mostrarStatus(
     el.statusConexao,
-    "Verificando repositório...",
+    "Verificando acesso ao repositório...",
     "aviso"
   );
 
@@ -197,7 +1178,7 @@ async function garantirConexao() {
 
   mostrarStatus(
     el.statusConexao,
-    `Conectado! Destino: ${CONFIG.dono}/${CONFIG.repositorio}/${CONFIG.pasta}/`,
+    `Conectado a ${CONFIG.dono}/${CONFIG.repositorio}.`,
     "sucesso"
   );
 }
@@ -210,10 +1191,20 @@ el.formToken.addEventListener("submit", async evento => {
   evento.preventDefault();
 
   try {
-    token = el.token.value.trim();
-
     await garantirConexao();
-    await carregarArquivosPublicados();
+
+    await carregarDados();
+    await carregarListaRemota();
+
+    renderizarPaginas();
+    renderizarSelecionadas();
+    atualizarResumo();
+
+    mostrarStatus(
+      el.statusPublicacao,
+      "Cardápio carregado. Você já pode gerenciar suas páginas.",
+      "sucesso"
+    );
 
   } catch (erro) {
     mostrarStatus(
@@ -240,10 +1231,35 @@ el.mostrarToken.addEventListener("click", () => {
 ========================================= */
 
 el.sair.addEventListener("click", () => {
+  if (publicando) return;
+
+  if (temAlteracoes()) {
+    const confirmar = confirm(
+      "Você tem alterações não publicadas. Deseja realmente desconectar?"
+    );
+
+    if (!confirmar) return;
+  }
+
   sessionStorage.removeItem(STORAGE_TOKEN);
 
   token = "";
+  paginas = [];
+  paginasOriginais = [];
+
+  arquivosAlterados.clear();
+  imagensSelecionadas = [];
+  arquivosRemotos.clear();
+
+  jsonOriginal = "";
+  shaJSON = null;
+
   el.token.value = "";
+  el.imagens.value = "";
+
+  renderizarPaginas();
+  renderizarSelecionadas();
+  atualizarResumo();
 
   mostrarStatus(
     el.statusConexao,
@@ -251,450 +1267,45 @@ el.sair.addEventListener("click", () => {
     "aviso"
   );
 
-  el.arquivosPublicados.replaceChildren();
+  mostrarStatus(el.statusPublicacao, "");
 
-  const aviso = document.createElement("p");
-  aviso.className = "vazio";
-  aviso.textContent = "Conecte-se para consultar os arquivos.";
-
-  el.arquivosPublicados.appendChild(aviso);
+  esconderProgresso();
 });
-
-/* =========================================
-   SELEÇÃO DE IMAGENS
-========================================= */
-
-el.imagens.addEventListener("change", () => {
-  const arquivos = Array.from(el.imagens.files || []);
-
-  const invalidos = arquivos.filter(arquivo =>
-    arquivo.type !== "image/png" &&
-    !arquivo.name.toLowerCase().endsWith(".png")
-  );
-
-  if (invalidos.length) {
-    mostrarStatus(
-      el.statusPublicacao,
-      "Selecione somente imagens PNG.",
-      "erro"
-    );
-
-    el.imagens.value = "";
-    imagensSelecionadas = [];
-    renderizarSelecionadas();
-    return;
-  }
-
-  imagensSelecionadas = arquivos;
-  renderizarSelecionadas();
-
-  mostrarStatus(
-    el.statusPublicacao,
-    `${arquivos.length} imagem(ns) selecionada(s).`,
-    "sucesso"
-  );
-});
-
-/* =========================================
-   TAMANHO DOS ARQUIVOS
-========================================= */
-
-function formatarTamanho(bytes) {
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-/* =========================================
-   RENDERIZAR SELECIONADAS
-========================================= */
-
-function renderizarSelecionadas() {
-  el.listaSelecionadas.replaceChildren();
-
-  if (!imagensSelecionadas.length) {
-    const vazio = document.createElement("p");
-    vazio.className = "vazio";
-    vazio.textContent = "Nenhuma imagem selecionada.";
-    el.listaSelecionadas.appendChild(vazio);
-    return;
-  }
-
-  imagensSelecionadas.forEach((arquivo, indice) => {
-    const item = document.createElement("div");
-    item.className = "item-arquivo";
-
-    const informacoes = document.createElement("div");
-    const nome = document.createElement("strong");
-    const tamanho = document.createElement("small");
-
-    nome.textContent = arquivo.name;
-    tamanho.textContent = formatarTamanho(arquivo.size);
-
-    informacoes.append(nome, tamanho);
-
-    const remover = document.createElement("button");
-    remover.type = "button";
-    remover.textContent = "Remover";
-    remover.className = "botao-olho";
-
-    remover.addEventListener("click", () => {
-      imagensSelecionadas.splice(indice, 1);
-      renderizarSelecionadas();
-    });
-
-    item.append(informacoes, remover);
-    el.listaSelecionadas.appendChild(item);
-  });
-}
-
-/* =========================================
-   CONVERSÃO BASE64
-========================================= */
-
-function arquivoParaBase64(arquivo) {
-  return new Promise((resolve, reject) => {
-    const leitor = new FileReader();
-
-    leitor.onload = () => {
-      const base64 = String(leitor.result).split(",")[1];
-
-      if (!base64) {
-        reject(new Error(`Não foi possível ler ${arquivo.name}.`));
-        return;
-      }
-
-      resolve(base64);
-    };
-
-    leitor.onerror = () => {
-      reject(new Error(`Erro ao ler ${arquivo.name}.`));
-    };
-
-    leitor.readAsDataURL(arquivo);
-  });
-}
-
-function textoParaBase64(texto) {
-  const bytes = new TextEncoder().encode(texto);
-  let binario = "";
-
-  bytes.forEach(byte => {
-    binario += String.fromCharCode(byte);
-  });
-
-  return btoa(binario);
-}
-
-/* =========================================
-   SALVAR ARQUIVO NO GITHUB
-========================================= */
-
-async function salvarCaminho(
-  caminho,
-  conteudo,
-  mensagem,
-  sha = null
-) {
-  const corpo = {
-    message: mensagem,
-    content: conteudo,
-    branch: CONFIG.branch
-  };
-
-  if (sha) corpo.sha = sha;
-
-  const destino = `${API}/${codificarCaminho(caminho)}`;
-
-  return requisicaoGitHub(destino, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(corpo)
-  });
-}
-
-async function salvarArquivo(nome, conteudo, mensagem, sha = null) {
-  return salvarCaminho(
-    `${CONFIG.pasta}/${nome}`,
-    conteudo,
-    mensagem,
-    sha
-  );
-}
-
-async function salvarJSON(conteudo, mensagem, sha = null) {
-  return salvarCaminho(
-    CONFIG.arquivoCardapio,
-    conteudo,
-    mensagem,
-    sha
-  );
-}
-
-/* =========================================
-   LISTAR IMAGENS
-========================================= */
-
-async function listarImagens() {
-  let arquivos;
-
-  try {
-    arquivos = await requisicaoGitHub(urlPasta());
-  } catch (erro) {
-    if (erro.status === 404) return [];
-    throw erro;
-  }
-
-  if (!Array.isArray(arquivos)) return [];
-
-  return arquivos.filter(item =>
-    item.type === "file" &&
-    /^pagina-\d{2,}\.png$/i.test(item.name)
-  );
-}
-
-/* =========================================
-   EXCLUIR IMAGENS ANTIGAS
-========================================= */
-
-async function excluirArquivo(arquivo) {
-  if (!/^pagina-\d{2,}\.png$/i.test(arquivo.name)) return;
-
-  await requisicaoGitHub(urlArquivo(arquivo.name), {
-    method: "DELETE",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      message: `Removendo imagem antiga ${arquivo.name}`,
-      sha: arquivo.sha,
-      branch: CONFIG.branch
-    })
-  });
-}
-
-/* =========================================
-   PUBLICAR CARDÁPIO
-========================================= */
-
-async function publicarCardapio() {
-  if (publicando) return;
-
-  if (!imagensSelecionadas.length) {
-    mostrarStatus(
-      el.statusPublicacao,
-      "Selecione pelo menos uma imagem PNG.",
-      "erro"
-    );
-    return;
-  }
-
-  bloquearPublicacao(true);
-
-  try {
-    await garantirConexao();
-
-    const arquivosAntigos = await listarImagens();
-    const novosArquivos = [];
-    const quantidade = imagensSelecionadas.length;
-
-    for (let i = 0; i < quantidade; i++) {
-      const arquivo = imagensSelecionadas[i];
-
-      if (arquivo.size > 100 * 1024 * 1024) {
-        throw new Error(
-          `${arquivo.name} ultrapassa o limite de 100 MB.`
-        );
-      }
-
-      const numero = String(i + 1).padStart(2, "0");
-      const nomeArquivo = `pagina-${numero}.png`;
-
-      progresso(
-        Math.round((i / (quantidade + 1)) * 85),
-        `Enviando ${nomeArquivo} (${i + 1} de ${quantidade})...`
-      );
-
-      const base64 = await arquivoParaBase64(arquivo);
-      const existente = await consultarArquivo(nomeArquivo);
-
-      await salvarArquivo(
-        nomeArquivo,
-        base64,
-        `Publicando ${nomeArquivo}`,
-        existente?.sha || null
-      );
-
-      novosArquivos.push({
-        nome: `Cardápio - Página ${i + 1}`,
-        arquivo: nomeArquivo
-      });
-    }
-
-    progresso(90, "Atualizando cardapio.json...");
-
-    const json = JSON.stringify(novosArquivos, null, 2);
-    const base64JSON = textoParaBase64(json);
-    const jsonExistente = await consultarJSON();
-
-    await salvarJSON(
-      base64JSON,
-      "Atualizando cardápio",
-      jsonExistente?.sha || null
-    );
-
-    progresso(95, "Removendo imagens antigas...");
-
-    const nomesNovos = new Set(
-      novosArquivos.map(item => item.arquivo)
-    );
-
-    const falhasExclusao = [];
-
-    for (const arquivo of arquivosAntigos) {
-      if (!nomesNovos.has(arquivo.name)) {
-        try {
-          await excluirArquivo(arquivo);
-        } catch (erro) {
-          console.error(
-            `Erro ao excluir ${arquivo.name}:`,
-            erro
-          );
-
-          falhasExclusao.push(arquivo.name);
-        }
-      }
-    }
-
-    progresso(100, "Publicação concluída!");
-
-    if (falhasExclusao.length) {
-      mostrarStatus(
-        el.statusPublicacao,
-        `Cardápio publicado! Não foi possível remover: ${falhasExclusao.join(", ")}.`,
-        "aviso"
-      );
-    } else {
-      mostrarStatus(
-        el.statusPublicacao,
-        `Sucesso! ${quantidade} página(s) publicadas em ${CONFIG.pasta}/. JSON atualizado em ${CONFIG.arquivoCardapio}.`,
-        "sucesso"
-      );
-    }
-
-    imagensSelecionadas = [];
-    el.imagens.value = "";
-    renderizarSelecionadas();
-
-    await carregarArquivosPublicados();
-
-    setTimeout(finalizarProgresso, 1800);
-
-  } catch (erro) {
-    console.error("Erro na publicação:", erro);
-
-    let mensagem = erro.message;
-
-    if (erro.status === 401) {
-      mensagem = "Token inválido ou expirado.";
-    } else if (erro.status === 403) {
-      mensagem = "Sem permissão. Confira Contents: Read and write.";
-    } else if (erro.status === 404) {
-      mensagem = "Repositório ou caminho não encontrado. Confira o acesso e o nome do repositório.";
-    } else if (erro.status === 409) {
-      mensagem = "Conflito no GitHub. Atualize e tente novamente.";
-    }
-
-    mostrarStatus(
-      el.statusPublicacao,
-      `Erro na publicação: ${mensagem}`,
-      "erro"
-    );
-
-    finalizarProgresso();
-
-  } finally {
-    bloquearPublicacao(false);
-  }
-}
-
-el.publicar.addEventListener("click", publicarCardapio);
-
-/* =========================================
-   LISTAR ARQUIVOS PUBLICADOS
-========================================= */
-
-async function carregarArquivosPublicados() {
-  try {
-    if (!token) {
-      throw new Error("Conecte-se ao GitHub primeiro.");
-    }
-
-    const arquivos = await listarImagens();
-
-    el.arquivosPublicados.replaceChildren();
-
-    if (!arquivos.length) {
-      const vazio = document.createElement("p");
-      vazio.className = "vazio";
-      vazio.textContent = "Nenhuma imagem publicada em cardapio/img/.";
-      el.arquivosPublicados.appendChild(vazio);
-      return;
-    }
-
-    arquivos.sort((a, b) => a.name.localeCompare(b.name));
-
-    arquivos.forEach(arquivo => {
-      const item = document.createElement("div");
-      item.className = "item-arquivo";
-
-      const informacoes = document.createElement("div");
-      const nome = document.createElement("strong");
-      const tamanho = document.createElement("small");
-
-      nome.textContent = arquivo.name;
-      tamanho.textContent = formatarTamanho(arquivo.size || 0);
-
-      informacoes.append(nome, tamanho);
-      item.appendChild(informacoes);
-
-      el.arquivosPublicados.appendChild(item);
-    });
-
-  } catch (erro) {
-    mostrarStatus(
-      el.statusConexao,
-      `Erro ao listar arquivos: ${erro.message}`,
-      "erro"
-    );
-  }
-}
-
-el.atualizarLista.addEventListener(
-  "click",
-  carregarArquivosPublicados
-);
 
 /* =========================================
    INICIALIZAÇÃO
 ========================================= */
 
+renderizarPaginas();
 renderizarSelecionadas();
+atualizarResumo();
 
 if (token) {
   el.token.value = token;
 
-  garantirConexao()
-    .then(carregarArquivosPublicados)
-    .catch(erro => {
+  (async () => {
+    try {
+      await garantirConexao();
+
+      await carregarDados();
+      await carregarListaRemota();
+
+      renderizarPaginas();
+      renderizarSelecionadas();
+      atualizarResumo();
+
+      mostrarStatus(
+        el.statusPublicacao,
+        "Cardápio carregado automaticamente.",
+        "sucesso"
+      );
+
+    } catch (erro) {
       mostrarStatus(
         el.statusConexao,
         `Reconecte ao GitHub: ${erro.message}`,
         "aviso"
       );
-    });
+    }
+  })();
 }

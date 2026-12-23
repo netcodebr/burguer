@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -7,34 +8,50 @@
 
   <title>Administração | Chaves Burguer</title>
 
+  <!-- Mesmo favicon do site público -->
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
   <header class="topo">
+    <div class="topo-conteudo">
+      <a href="../" class="voltar">← Ver site</a>
 
-    <a href="../" class="voltar">← Ver site</a>
+      <div class="marca">
+        <div class="marca-icone">
+          <img src="../icons/icon-512.png" alt="Chaves Burguer">
+        </div>
+        <div>
+          <h1>Chaves <span>Burguer</span></h1>
+          <p>Painel de gerenciamento do cardápio</p>
+        </div>
+      </div>
 
-    <h1>Chaves <span>Burguer</span></h1>
-
-    <p>Painel de gerenciamento do cardápio</p>
-
+      <div class="topo-etiqueta">
+        <span class="ponto-status"></span>
+        ÁREA ADMINISTRATIVA
+      </div>
+    </div>
   </header>
 
   <main class="container">
 
+    <!-- CONEXÃO -->
     <section class="painel">
-
-      <h2>Conexão com GitHub</h2>
-
-      <p class="descricao">
-        Conecte seu repositório para publicar o cardápio.
-      </p>
+      <div class="titulo-painel">
+        <div class="icone-painel">⌘</div>
+        <div>
+          <h2>Conexão com GitHub</h2>
+          <p>Conecte seu repositório para gerenciar o cardápio.</p>
+        </div>
+      </div>
 
       <form id="formToken" autocomplete="off">
 
         <label for="usuarioGitHub">Usuário GitHub</label>
-
         <input
           id="usuarioGitHub"
           type="text"
@@ -46,7 +63,6 @@
         <label for="token">Token de acesso</label>
 
         <div class="campo-senha">
-
           <input
             id="token"
             type="password"
@@ -55,119 +71,137 @@
             required
           >
 
-          <button type="button" id="mostrarToken">
+          <button type="button" id="mostrarToken" class="botao-mostrar">
             Mostrar
           </button>
-
         </div>
 
-        <button type="submit" class="botao principal">
-          Conectar ao GitHub
-        </button>
+        <div class="acoes-conexao">
+          <button type="submit" class="botao principal">
+            Conectar ao GitHub
+          </button>
 
-        <button
-          type="button"
-          id="sair"
-          class="botao secundario"
-        >
-          Desconectar
-        </button>
-
+          <button type="button" id="sair" class="botao secundario">
+            Desconectar
+          </button>
+        </div>
       </form>
 
-      <p
-        id="statusConexao"
-        class="status"
-        aria-live="polite"
-      >
+      <p id="statusConexao" class="status" aria-live="polite">
         Não conectado.
       </p>
 
+      <p class="nota-seguranca">
+        Seu token é mantido apenas nesta sessão do navegador.
+        Utilize um token com acesso restrito ao repositório e permissão
+        Contents: Read and write.
+      </p>
     </section>
 
-    <section class="painel">
+    <!-- GERENCIAMENTO -->
+    <section class="painel painel-gerenciamento">
 
-      <h2>Enviar cardápio</h2>
-
-      <p class="descricao">
-        Selecione suas imagens PNG. Elas serão publicadas dentro
-        da pasta cardapio/img do repositório.
-      </p>
-
-      <label for="imagens" class="seletor">
-
-        <span class="seletor-icone">＋</span>
-
-        <strong>Selecionar imagens</strong>
-
-        <small>Escolha uma ou mais imagens PNG</small>
-
-      </label>
-
-      <input
-        type="file"
-        id="imagens"
-        accept="image/png,.png"
-        multiple
-      >
-
-      <div id="listaSelecionadas" class="lista"></div>
-
-      <button
-        id="publicar"
-        class="botao principal"
-        type="button"
-      >
-        Publicar cardápio
-      </button>
-
-      <div id="areaProgresso" class="progresso-area" hidden>
-
-        <div class="progresso-fundo">
-
-          <div
-            id="barraProgresso"
-            class="progresso-barra"
-          ></div>
-
+      <div class="titulo-painel">
+        <div class="icone-painel">▤</div>
+        <div>
+          <h2>Gerenciar cardápio</h2>
+          <p>Adicione, substitua, remova e organize suas páginas.</p>
         </div>
-
-        <p id="textoProgresso">
-          Preparando publicação...
-        </p>
-
       </div>
 
-      <p
-        id="statusPublicacao"
-        class="status"
-        aria-live="polite"
-      ></p>
+      <div class="resumo">
+        <div class="resumo-item">
+          <span class="resumo-numero" id="totalPaginas">0</span>
+          <span class="resumo-label">Páginas</span>
+        </div>
 
-    </section>
+        <div class="resumo-item">
+          <span class="resumo-numero" id="totalAlteracoes">0</span>
+          <span class="resumo-label">Alterações pendentes</span>
+        </div>
+      </div>
 
-    <section class="painel">
+      <div class="barra-secao">
+        <div>
+          <h3>Suas páginas</h3>
+          <p>Arraste para alterar a ordem.</p>
+        </div>
 
-      <h2>Arquivos publicados</h2>
+        <button
+          type="button"
+          id="atualizarLista"
+          class="botao secundario botao-pequeno"
+        >
+          ↻ Atualizar
+        </button>
+      </div>
 
-      <p class="descricao">
-        Arquivos encontrados dentro de cardapio/img/.
-      </p>
+      <div id="arquivosPublicados" class="grade-paginas">
+        <div class="estado-vazio">
+          <span class="estado-icone">▧</span>
+          <strong>Conecte-se ao GitHub</strong>
+          <p>Suas páginas aparecerão aqui.</p>
+        </div>
+      </div>
 
-      <button
-        id="atualizarLista"
-        class="botao secundario"
-        type="button"
-      >
-        Atualizar lista
-      </button>
+      <div class="adicionar-area">
+        <input
+          type="file"
+          id="imagens"
+          accept="image/png,.png"
+          multiple
+        >
 
-      <div id="arquivosPublicados" class="lista">
+        <label for="imagens" class="seletor">
+          <span class="seletor-icone">＋</span>
+          <strong>Adicionar novas páginas</strong>
+          <small>Selecione uma ou várias imagens PNG</small>
+        </label>
 
-        <p class="vazio">
-          Conecte-se para consultar os arquivos.
+        <div id="listaSelecionadas" class="lista-selecionadas"></div>
+      </div>
+
+      <div class="acoes-publicacao">
+        <button
+          id="publicar"
+          class="botao principal botao-publicar"
+          type="button"
+          disabled
+        >
+          Salvar alterações e publicar
+        </button>
+
+        <button
+          id="descartar"
+          class="botao secundario"
+          type="button"
+          disabled
+        >
+          Descartar alterações
+        </button>
+      </div>
+
+      <div id="areaProgresso" class="progresso-area" hidden>
+        <div class="progresso-cabecalho">
+          <strong>Publicando alterações</strong>
+          <span id="porcentagemProgresso">0%</span>
+        </div>
+
+        <div class="progresso-fundo">
+          <div id="barraProgresso" class="progresso-barra"></div>
+        </div>
+
+        <p id="textoProgresso">Preparando publicação...</p>
+      </div>
+
+      <p id="statusPublicacao" class="status" aria-live="polite"></p>
+
+      <div class="aviso-publicacao">
+        <span>ⓘ</span>
+        <p>
+          As alterações só aparecem no cardápio público depois de clicar
+          em <strong>Salvar alterações e publicar</strong>.
         </p>
-
       </div>
 
     </section>
@@ -175,7 +209,8 @@
   </main>
 
   <footer>
-    Chaves Burguer · Painel administrativo
+    <strong>CHAVES BURGUER</strong>
+    <span>Painel administrativo</span>
   </footer>
 
   <script src="./script.js" defer></script>
