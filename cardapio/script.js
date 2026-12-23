@@ -2,7 +2,7 @@
 
 const URL_CARDAPIO = "./cardapio.json";
 const PASTA_IMAGENS = "./img/";
-const URL_NOTIFICACAO = "./notificacao.json";
+const URL_NOTIFICACAO = "./notificacao.json?v=2";
 
 const CHAVE_NOTIFICACAO = "chaves_burguer_notificacao_exibida";
 
