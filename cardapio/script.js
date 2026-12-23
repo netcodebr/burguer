@@ -2,115 +2,83 @@
 "use strict";
 
 const URL_CARDAPIO = "./cardapio.json";
+const PASTA_IMAGENS = "./img/";
 
 const elementoCardapio = document.getElementById("cardapio");
 const elementoMensagem = document.getElementById("mensagem");
-const elementoAno = document.getElementById("ano");
 
-if (elementoAno) {
-  elementoAno.textContent = new Date().getFullYear();
-}
+function mostrarMensagem(texto, tipo = "") {
+  if (!elementoMensagem) return;
 
-function mostrarMensagem(texto) {
-  if (elementoMensagem) {
-    elementoMensagem.textContent = texto;
-  }
-}
-
-function criarItem(item, indice) {
-  const artigo = document.createElement("article");
-  artigo.className = "item-cardapio";
-
-  const imagem = document.createElement("img");
-
-  imagem.src = `./${encodeURIComponent(item.arquivo.trim())}`;
-  imagem.alt = item.nome || `Página do cardápio ${indice + 1}`;
-  imagem.loading = indice < 2 ? "eager" : "lazy";
-  imagem.decoding = "async";
-
-  imagem.addEventListener("error", () => {
-    console.error(`Erro ao carregar: ${item.arquivo}`);
-
-    artigo.classList.add("imagem-com-erro");
-
-    const aviso = document.createElement("p");
-    aviso.className = "erro-imagem";
-    aviso.textContent = `Imagem não encontrada: ${item.arquivo}`;
-
-    artigo.appendChild(aviso);
-  });
-
-  artigo.appendChild(imagem);
-
-  if (item.nome) {
-    const informacoes = document.createElement("div");
-    informacoes.className = "item-info";
-
-    const titulo = document.createElement("h3");
-    titulo.textContent = item.nome;
-
-    informacoes.appendChild(titulo);
-    artigo.appendChild(informacoes);
-  }
-
-  return artigo;
+  elementoMensagem.textContent = texto;
+  elementoMensagem.className = tipo;
 }
 
 async function carregarCardapio() {
   if (!elementoCardapio) {
-    console.error("Elemento #cardapio não encontrado.");
+    console.error('Elemento "#cardapio" não encontrado.');
     return;
   }
 
   try {
-    mostrarMensagem("Carregando cardápio...");
-
-    const resposta = await fetch(
-      `${URL_CARDAPIO}?v=${Date.now()}`,
-      { cache: "no-store" }
-    );
+    const resposta = await fetch(URL_CARDAPIO, {
+      cache: "no-cache"
+    });
 
     if (!resposta.ok) {
       throw new Error(`Erro HTTP ${resposta.status}`);
     }
 
-    const dados = await resposta.json();
+    const paginas = await resposta.json();
 
-    if (!Array.isArray(dados)) {
-      throw new Error("O JSON não contém uma lista válida.");
+    if (!Array.isArray(paginas) || paginas.length === 0) {
+      throw new Error("Nenhuma página cadastrada.");
     }
 
-    const itensValidos = dados.filter(item =>
-      item &&
-      typeof item.arquivo === "string" &&
-      /^[a-zA-Z0-9._-]+\.png$/i.test(item.arquivo.trim())
-    );
+    elementoCardapio.replaceChildren();
 
-    if (itensValidos.length === 0) {
-      elementoCardapio.replaceChildren();
-      mostrarMensagem("Nenhuma página do cardápio disponível.");
-      return;
+    paginas.forEach((pagina, indice) => {
+      const nomeArquivo = String(pagina.arquivo || "").trim();
+
+      if (!/^[a-zA-Z0-9._-]+\.png$/i.test(nomeArquivo)) {
+        console.error("Nome de imagem inválido:", nomeArquivo);
+        return;
+      }
+
+      const card = document.createElement("div");
+      card.className = "card-cardapio";
+
+      const imagem = document.createElement("img");
+
+      imagem.src = PASTA_IMAGENS + encodeURIComponent(nomeArquivo);
+      imagem.alt = pagina.nome || `Página ${indice + 1}`;
+      imagem.loading = "lazy";
+
+      imagem.addEventListener("error", () => {
+        console.error("Erro ao carregar:", nomeArquivo);
+        card.classList.add("erro-imagem");
+      });
+
+      card.appendChild(imagem);
+      elementoCardapio.appendChild(card);
+    });
+
+    if (!elementoCardapio.children.length) {
+      throw new Error("Nenhuma imagem válida encontrada.");
     }
 
-    const paginas = itensValidos.map((item, indice) =>
-      criarItem(item, indice)
-    );
+    mostrarMensagem("");
 
-    elementoCardapio.replaceChildren(...paginas);
-
-    mostrarMensagem(
-      `${itensValidos.length} páginas do cardápio disponíveis.`
-    );
-
-    console.log("Páginas cadastradas:", itensValidos);
+    console.log("Páginas cadastradas:", paginas);
 
   } catch (erro) {
     console.error("Erro ao carregar cardápio:", erro);
 
     mostrarMensagem(
-      "Não foi possível carregar o cardápio. Tente novamente mais tarde."
+      "Não foi possível carregar o cardápio. Tente novamente mais tarde.",
+      "erro"
     );
   }
 }
 
-carregarCardapio();
+document.addEventListener("DOMContentLoaded", carregarCardapio);

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -15,10 +14,12 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+
   <header class="topo">
     <a class="marca" href="./" aria-label="Chaves Burguer - início">
       <img src="./icons/logo.svg" alt="Chaves Burguer">
     </a>
+
     <span class="status-loja">
       <span class="status-ponto"></span>
       Cardápio online
@@ -26,13 +27,20 @@
   </header>
 
   <main>
+
     <section class="apresentacao">
       <p class="sobretitulo">SEJA BEM-VINDO</p>
-      <h1>O sabor que merece<br><span>uma mordida!</span></h1>
+
+      <h1>
+        O sabor que merece<br>
+        <span>uma mordida!</span>
+      </h1>
+
       <p>Confira nosso cardápio e escolha seu favorito.</p>
     </section>
 
     <section class="area-cardapio" aria-labelledby="titulo-cardapio">
+
       <div class="titulo-secao">
         <div>
           <p class="sobretitulo">ESCOLHA O SEU</p>
@@ -40,19 +48,31 @@
         </div>
       </div>
 
-      <div id="mensagem" class="mensagem" role="status" aria-live="polite">
+      <div
+        id="mensagem"
+        class="mensagem"
+        role="status"
+        aria-live="polite"
+      >
         Carregando cardápio...
       </div>
 
       <div id="cardapio" class="grade-cardapio"></div>
+
     </section>
+
   </main>
 
   <footer class="rodape">
     <img src="./icons/logo.svg" alt="" class="logo-rodape">
-    <p>© <span id="ano"></span> Chaves Burguer. Todos os direitos reservados.</p>
+
+    <p>
+      © <span id="ano"></span> Chaves Burguer.
+      Todos os direitos reservados.
+    </p>
   </footer>
 
   <script src="./script.js" defer></script>
+
 </body>
 </html>
