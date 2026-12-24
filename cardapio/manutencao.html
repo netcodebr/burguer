@@ -1,5 +1,6 @@
+
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="verificando">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +11,39 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./manutencao.css">
+
+  <style>
+    html.verificando body {
+      visibility: hidden;
+    }
+  </style>
+
+  <script>
+    (async function verificarAcessoManutencao() {
+      try {
+        const resposta = await fetch("./manutencao.json", {
+          cache: "no-store"
+        });
+
+        if (!resposta.ok) {
+          throw new Error("Não foi possível consultar a configuração.");
+        }
+
+        const configuracao = await resposta.json();
+
+        if (configuracao.ativo !== true) {
+          window.location.replace("./index.html");
+          return;
+        }
+
+        document.documentElement.classList.remove("verificando");
+
+      } catch (erro) {
+        console.error("Erro ao verificar manutenção:", erro);
+        window.location.replace("./index.html");
+      }
+    })();
+  </script>
 </head>
 
 <body>
@@ -47,7 +81,10 @@
         </svg>
       </div>
 
-      <h1>Estamos preparando<br><span>algo especial!</span></h1>
+      <h1>
+        Estamos preparando<br>
+        <span>algo especial!</span>
+      </h1>
 
       <p class="descricao">
         Nosso cardápio está passando por uma atualização.

@@ -1,3 +1,4 @@
+
 "use strict";
 
 const URL_CARDAPIO = "./cardapio.json";
