@@ -69,7 +69,18 @@ function criarCard(pagina, indice) {
     card.appendChild(erro);
   };
 
-  card.appendChild(imagem);
+  if (pagina.versao) {
+    imagem.src += `?v=${encodeURIComponent(pagina.versao)}`;
+  }
+
+  // Toque na página para ampliar
+  const ampliar = document.createElement("a");
+  ampliar.href = imagem.src;
+  ampliar.target = "_blank";
+  ampliar.rel = "noopener";
+  ampliar.setAttribute("aria-label", `Ampliar ${imagem.alt}`);
+  ampliar.appendChild(imagem);
+  card.appendChild(ampliar);
 
   if (pagina.nome) {
     const informacoes = document.createElement("div");
@@ -136,6 +147,67 @@ async function carregarCardapio() {
       "Não foi possível carregar o cardápio. Tente novamente mais tarde."
     );
   }
+}
+
+/* ==============================
+   ABERTO OU FECHADO
+============================== */
+
+const DIAS_SEMANA = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
+
+// Retorna true (aberto), false (fechado) ou null (texto não reconhecido)
+function lojaAberta(dias, horario, agora = new Date()) {
+  const limpar = texto => texto.toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/-feira/g, "").trim();
+
+  const horas = limpar(horario)
+    .match(/^(?:das )?(\d{1,2})(?:[h:](\d{2})?)?\s*(?:as|a|-)\s*(\d{1,2})(?:[h:](\d{2})?)?$/);
+
+  if (!horas) return null;
+
+  let ativos;
+  const textoDias = limpar(dias);
+
+  if (textoDias === "todos os dias") {
+    ativos = [0, 1, 2, 3, 4, 5, 6];
+  } else {
+    const faixa = textoDias.match(/^(?:de )?(\w+) (?:a|ate) (\w+)$/);
+    if (!faixa) return null;
+
+    const inicio = DIAS_SEMANA.indexOf(faixa[1]);
+    const fim = DIAS_SEMANA.indexOf(faixa[2]);
+    if (inicio < 0 || fim < 0) return null;
+
+    const total = (fim - inicio + 7) % 7 + 1;
+    ativos = Array.from({ length: total }, (_, i) => (inicio + i) % 7);
+  }
+
+  // Usa sempre o horário de São Paulo
+  const local = new Date(agora.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+  const dia = local.getDay();
+  const minuto = local.getHours() * 60 + local.getMinutes();
+  const abre = Number(horas[1]) * 60 + Number(horas[2] || 0);
+  const fecha = Number(horas[3]) * 60 + Number(horas[4] || 0);
+
+  if (abre < fecha) {
+    return ativos.includes(dia) && minuto >= abre && minuto < fecha;
+  }
+
+  // Passa da meia-noite: a madrugada pertence ao dia anterior
+  return (ativos.includes(dia) && minuto >= abre) ||
+    (ativos.includes((dia + 6) % 7) && minuto < fecha);
+}
+
+function atualizarStatusLoja(dias, horario) {
+  const status = document.querySelector(".status-loja");
+  const texto = document.getElementById("textoStatus");
+  const aberta = lojaAberta(dias, horario);
+
+  if (!status || !texto || aberta === null) return;
+
+  texto.textContent = aberta ? "Aberto agora" : "Fechado agora";
+  status.classList.toggle("fechada", !aberta);
 }
 
 /* ==============================
@@ -258,6 +330,17 @@ async function carregarInformacoesLoja() {
     } else {
       linkMapa.hidden = true;
     }
+
+    const botaoPedir = document.getElementById("botaoPedir");
+
+    if (botaoPedir && whatsapp) {
+      botaoPedir.href = `${whatsapp}?text=${encodeURIComponent("Olá! Quero fazer um pedido.")}`;
+      botaoPedir.hidden = false;
+      document.body.classList.add("com-botao-pedir");
+    }
+
+    atualizarStatusLoja(dias, horario);
+    setInterval(() => atualizarStatusLoja(dias, horario), 60000);
 
     const temFuncionamento = Boolean(dias || horario);
     const temContato = Boolean(instagram || whatsapp || endereco);

@@ -96,6 +96,50 @@ body {
   }
 }
 
+.status-loja.fechada {
+  background: rgba(239, 83, 80, 0.08);
+  border-color: rgba(239, 83, 80, 0.3);
+}
+
+.status-loja.fechada .status-ponto {
+  background: #ef5350;
+  box-shadow: 0 0 0 4px rgba(239, 83, 80, 0.2);
+  animation: none;
+}
+
+/* BOTÃO DE PEDIDO */
+
+.botao-pedir {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 100;
+  padding: 14px 20px;
+  color: #06210f;
+  background: #25d366;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.botao-pedir[hidden] {
+  display: none;
+}
+
+/* Espaço para o botão não cobrir o rodapé */
+body.com-botao-pedir .rodape {
+  padding-bottom: 100px;
+}
+
+@media (max-width: 600px) {
+  .botao-pedir {
+    left: 16px;
+    text-align: center;
+  }
+}
+
 /* APRESENTAÇÃO */
 
 .apresentacao {

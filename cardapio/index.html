@@ -34,7 +34,7 @@
   <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=5">
 
 </head>
 
@@ -47,7 +47,7 @@
 
     <div class="status-loja">
       <span class="status-ponto"></span>
-      Cardápio disponível
+      <span id="textoStatus">Cardápio disponível</span>
     </div>
   </header>
 
@@ -169,6 +169,14 @@
 
   </footer>
 
+  <a
+    id="botaoPedir"
+    class="botao-pedir"
+    target="_blank"
+    rel="noopener noreferrer"
+    hidden
+  >Pedir pelo WhatsApp</a>
+
   <!-- MODAL DE NOTIFICAÇÃO -->
 
   <div
@@ -215,7 +223,7 @@
 
   </div>
 
-  <script src="./script.js?v=4" defer></script>
+  <script src="./script.js?v=5" defer></script>
 
   <script>
     document.getElementById("anoAtual").textContent =
