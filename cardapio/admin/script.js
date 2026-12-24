@@ -339,7 +339,8 @@ async function carregarDados() {
 
     return {
       nome: String(item.nome || `Cardápio - Página ${indice + 1}`),
-      arquivo
+      arquivo,
+      ...(item.versao && { versao: item.versao })
     };
   });
 
@@ -367,7 +368,7 @@ function obterImagem(pagina) {
     return url;
   }
 
-  return `https://raw.githubusercontent.com/${CONFIG.dono}/${CONFIG.repositorio}/${CONFIG.branch}/${CONFIG.pasta}/${encodeURIComponent(pagina.arquivo)}`;
+  return `https://raw.githubusercontent.com/${CONFIG.dono}/${CONFIG.repositorio}/${CONFIG.branch}/${CONFIG.pasta}/${encodeURIComponent(pagina.arquivo)}${pagina.versao ? `?v=${encodeURIComponent(pagina.versao)}` : ""}`;
 }
 
 /* =========================================
@@ -377,6 +378,13 @@ function obterImagem(pagina) {
 function renderizarPaginas() {
   limparURLsTemporarias();
   el.arquivosPublicados.replaceChildren();
+
+  // Mantém os títulos padrão na ordem certa
+  paginas.forEach((pagina, indice) => {
+    if (/^Cardápio - Página \d+$/.test(pagina.nome)) {
+      pagina.nome = `Cardápio - Página ${indice + 1}`;
+    }
+  });
 
   if (!paginas.length) {
     const vazio = document.createElement("div");
@@ -978,6 +986,15 @@ async function publicarCardapio() {
       Math.round((operacao / totalOperacoes) * 85),
       "Atualizando a ordem do cardápio..."
     );
+
+    // Nova versão nas imagens enviadas, para o cliente não ver a foto antiga
+    const versao = Date.now();
+
+    paginas.forEach(pagina => {
+      if (arquivosAlterados.has(pagina.arquivo)) {
+        pagina.versao = versao;
+      }
+    });
 
     const novoJSON = JSON.stringify(paginas, null, 2);
 
