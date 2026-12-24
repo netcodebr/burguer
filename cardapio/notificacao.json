@@ -1,5 +1,6 @@
+
 {
-  "ativo": true,
+  "ativo": false,
   "titulo": "Promoção especial!",
   "mensagem": "Hoje tem oferta especial no Chaves Burguer. Confira nosso cardápio!",
   "validade": ""

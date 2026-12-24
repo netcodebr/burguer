@@ -4,6 +4,7 @@
 const URL_CARDAPIO = "./cardapio.json";
 const PASTA_IMAGENS = "./img/";
 const URL_NOTIFICACAO = "./notificacao.json?v=3";
+const URL_INFORMACOES = "./informacoes.json?v=1";
 
 const CHAVE_NOTIFICACAO = "chaves_burguer_notificacao_exibida";
 
@@ -110,6 +111,130 @@ async function carregarCardapio() {
 }
 
 /* ==============================
+   INFORMAÇÕES DA LOJA
+============================== */
+
+function criarLinkInstagram(valor) {
+  const texto = String(valor || "").trim();
+
+  if (!texto) return "";
+
+  let url;
+
+  if (/^https?:\/\//i.test(texto)) {
+    url = texto;
+  } else {
+    const usuario = texto.replace(/^@/, "");
+
+    if (!/^[a-zA-Z0-9._]+$/.test(usuario)) {
+      return "";
+    }
+
+    url = `https://www.instagram.com/${usuario}/`;
+  }
+
+  try {
+    const endereco = new URL(url);
+
+    if (
+      endereco.protocol !== "https:" ||
+      !["instagram.com", "www.instagram.com"].includes(endereco.hostname)
+    ) {
+      return "";
+    }
+
+    return endereco.href;
+  } catch {
+    return "";
+  }
+}
+
+function criarLinkWhatsApp(valor) {
+  const numero = String(valor || "").replace(/\D/g, "");
+
+  if (numero.length < 12 || numero.length > 15) {
+    return "";
+  }
+
+  return `https://wa.me/${numero}`;
+}
+
+function exibirElemento(id, visivel) {
+  const elemento = document.getElementById(id);
+
+  if (elemento) {
+    elemento.hidden = !visivel;
+  }
+}
+
+async function carregarInformacoesLoja() {
+  const secao = document.getElementById("informacoesLoja");
+
+  if (!secao) return;
+
+  try {
+    const resposta = await fetch(URL_INFORMACOES, {
+      cache: "no-store"
+    });
+
+    if (!resposta.ok) {
+      throw new Error("Não foi possível carregar as informações da loja.");
+    }
+
+    const dados = await resposta.json();
+
+    const dias = String(dados.dias || "").trim();
+    const horario = String(dados.horario || "").trim();
+    const endereco = String(dados.endereco || "").trim();
+
+    const instagram = criarLinkInstagram(dados.instagram);
+    const whatsapp = criarLinkWhatsApp(dados.whatsapp);
+
+    const diasElemento = document.getElementById("diasFuncionamento");
+    const horarioElemento = document.getElementById("horarioFuncionamento");
+    const enderecoElemento = document.getElementById("enderecoLoja");
+
+    const linkInstagram = document.getElementById("linkInstagram");
+    const linkWhatsApp = document.getElementById("linkWhatsApp");
+
+    diasElemento.textContent = dias;
+    horarioElemento.textContent = horario;
+
+    exibirElemento("diasFuncionamento", Boolean(dias));
+    exibirElemento("horarioFuncionamento", Boolean(horario));
+
+    if (instagram) {
+      linkInstagram.href = instagram;
+      linkInstagram.hidden = false;
+    } else {
+      linkInstagram.hidden = true;
+    }
+
+    if (whatsapp) {
+      linkWhatsApp.href = whatsapp;
+      linkWhatsApp.hidden = false;
+    } else {
+      linkWhatsApp.hidden = true;
+    }
+
+    enderecoElemento.textContent = endereco;
+    enderecoElemento.hidden = !endereco;
+
+    const temFuncionamento = Boolean(dias || horario);
+    const temContato = Boolean(instagram || whatsapp || endereco);
+
+    exibirElemento("grupoFuncionamento", temFuncionamento);
+    exibirElemento("grupoContato", temContato);
+
+    secao.hidden = !temFuncionamento && !temContato;
+
+  } catch (erro) {
+    console.warn("Erro ao carregar informações da loja:", erro);
+    secao.hidden = true;
+  }
+}
+
+/* ==============================
    NOTIFICAÇÕES
 ============================== */
 
@@ -124,12 +249,6 @@ function dataLocalISO() {
 }
 
 function criarIdentificadorNotificacao(dados) {
-  /*
-    Identifica o aviso pelo conteúdo e pela validade.
-    Se o administrador alterar qualquer um desses campos,
-    será considerado um novo aviso.
-  */
-
   const conteudo = JSON.stringify({
     titulo: String(dados.titulo || "").trim(),
     mensagem: String(dados.mensagem || "").trim(),
@@ -230,22 +349,12 @@ async function carregarNotificacao() {
       validade
     });
 
-    /*
-      Se o visitante já viu este mesmo aviso,
-      não abre novamente, mesmo em outra visita.
-    */
-
     if (notificacaoJaExibida(identificador)) {
       return;
     }
 
     titulo.textContent = textoTitulo;
     mensagem.textContent = textoMensagem;
-
-    /*
-      Registra antes de abrir o modal.
-      Isso evita que recarregamentos façam o aviso reaparecer.
-    */
 
     registrarNotificacaoExibida(identificador);
 
@@ -286,4 +395,5 @@ async function carregarNotificacao() {
 document.addEventListener("DOMContentLoaded", () => {
   carregarCardapio();
   carregarNotificacao();
+  carregarInformacoesLoja();
 });

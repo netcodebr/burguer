@@ -135,6 +135,58 @@
       overflow: hidden;
     }
 
+    /* INFORMAÇÕES DA LOJA */
+
+    .informacoes-loja {
+      width: min(1180px, 90%);
+      margin: 0 auto;
+      padding: 42px 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .informacoes-grupo h2 {
+      margin: 0 0 12px;
+      color: #e9a52b;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .informacoes-grupo p,
+    .informacoes-grupo a {
+      margin: 5px 0;
+      color: #b9b9c1;
+      font-size: 14px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .informacoes-grupo a {
+      display: inline-block;
+      color: #f5f5f7;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .informacoes-grupo a:hover {
+      color: #e9a52b;
+    }
+
+    .informacoes-links {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .informacoes-vazia {
+      display: none;
+    }
+
     @keyframes aparecerFundo {
       from { opacity: 0; }
       to { opacity: 1; }
@@ -148,6 +200,14 @@
       to {
         opacity: 1;
         transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .informacoes-loja {
+        grid-template-columns: 1fr;
+        gap: 22px;
+        padding: 32px 12px;
       }
     }
 
@@ -205,6 +265,28 @@
     </section>
   </main>
 
+  <section id="informacoesLoja" class="informacoes-loja" hidden>
+    <div class="informacoes-grupo" id="grupoFuncionamento">
+      <h2>Horário de funcionamento</h2>
+      <p id="diasFuncionamento"></p>
+      <p id="horarioFuncionamento"></p>
+    </div>
+
+    <div class="informacoes-grupo" id="grupoContato">
+      <h2>Entre em contato</h2>
+      <div class="informacoes-links">
+        <a id="linkInstagram" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          Instagram
+        </a>
+
+        <a id="linkWhatsApp" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          WhatsApp
+        </a>
+      </div>
+      <p id="enderecoLoja" hidden></p>
+    </div>
+  </section>
+
   <footer class="rodape">
     <img class="logo-rodape" src="./icons/logo.svg" alt="Chaves Burguer">
     <p>© <span id="anoAtual"></span> Chaves Burguer. Todos os direitos reservados.</p>
@@ -250,7 +332,7 @@
     </section>
   </div>
 
-  <script src="./script.js?v=3" defer></script>
+  <script src="./script.js?v=4" defer></script>
 
   <script>
     document.getElementById("anoAtual").textContent =
