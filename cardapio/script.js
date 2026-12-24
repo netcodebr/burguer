@@ -125,7 +125,7 @@ async function carregarCardapio() {
     const validas = paginas.filter(pagina =>
       pagina &&
       typeof pagina.arquivo === "string" &&
-      pagina.arquivo.toLowerCase().endsWith(".png") &&
+      /\.(png|webp|jpg)$/i.test(pagina.arquivo) &&
       /^[a-zA-Z0-9._-]+$/.test(pagina.arquivo)
     );
 
