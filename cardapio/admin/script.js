@@ -1,4 +1,3 @@
-
 "use strict";
 
 /* =========================================
@@ -11,7 +10,8 @@ const CONFIG = Object.freeze({
   branch: "main",
   pasta: "cardapio/img",
   arquivoCardapio: "cardapio/cardapio.json",
-  arquivoNotificacao: "cardapio/notificacao.json"
+  arquivoNotificacao: "cardapio/notificacao.json",
+  arquivoManutencao: "cardapio/manutencao.json"
 });
 
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
@@ -59,7 +59,11 @@ const el = {
 
   salvarNotificacao: $("salvarNotificacao"),
   removerNotificacao: $("removerNotificacao"),
-  statusNotificacao: $("statusNotificacao")
+  statusNotificacao: $("statusNotificacao"),
+
+  manutencaoAtiva: $("manutencaoAtiva"),
+  salvarManutencao: $("salvarManutencao"),
+  statusManutencao: $("statusManutencao")
 };
 
 /* =========================================
@@ -88,6 +92,9 @@ let urlsTemporarias = [];
 let notificacaoOriginal = null;
 let carregandoNotificacao = false;
 let salvandoNotificacao = false;
+
+let carregandoManutencao = false;
+let salvandoManutencao = false;
 
 /* =========================================
    CAMINHOS
@@ -133,6 +140,14 @@ function bloquearInterface(valor) {
 
   if (el.removerNotificacao) {
     el.removerNotificacao.disabled = valor || salvandoNotificacao;
+  }
+
+  if (el.salvarManutencao) {
+    el.salvarManutencao.disabled = valor || salvandoManutencao;
+  }
+
+  if (el.manutencaoAtiva) {
+    el.manutencaoAtiva.disabled = valor || salvandoManutencao;
   }
 }
 
@@ -1250,10 +1265,7 @@ async function salvarNotificacaoAdmin() {
     return;
   }
 
-  if (
-    validade &&
-    !/^\d{4}-\d{2}-\d{2}$/.test(validade)
-  ) {
+  if (validade && !/^\d{4}-\d{2}-\d{2}$/.test(validade)) {
     mostrarStatus(
       el.statusNotificacao,
       "A data de validade é inválida.",
@@ -1412,6 +1424,139 @@ el.removerNotificacao.addEventListener(
 );
 
 /* =========================================
+   MODO DE MANUTENÇÃO: CARREGAR
+========================================= */
+
+async function carregarManutencaoAdmin() {
+  if (!token || carregandoManutencao) return;
+
+  carregandoManutencao = true;
+
+  try {
+    mostrarStatus(
+      el.statusManutencao,
+      "Consultando modo de manutenção...",
+      "aviso"
+    );
+
+    const dados = await consultarCaminho(
+      CONFIG.arquivoManutencao
+    );
+
+    if (!dados) {
+      el.manutencaoAtiva.checked = false;
+
+      mostrarStatus(
+        el.statusManutencao,
+        "Modo de manutenção desativado. A configuração será criada ao salvar.",
+        "aviso"
+      );
+
+      return;
+    }
+
+    if (dados.type !== "file" || !dados.content) {
+      throw new Error("Não foi possível ler manutencao.json.");
+    }
+
+    const configuracao = JSON.parse(
+      base64ParaTexto(dados.content)
+    );
+
+    el.manutencaoAtiva.checked =
+      configuracao.ativo === true;
+
+    mostrarStatus(
+      el.statusManutencao,
+      configuracao.ativo === true
+        ? "Manutenção ATIVADA. Os visitantes verão a página de manutenção."
+        : "Manutenção DESATIVADA. O cardápio está disponível normalmente.",
+      "sucesso"
+    );
+
+  } catch (erro) {
+    console.error("Erro ao carregar manutenção:", erro);
+
+    mostrarStatus(
+      el.statusManutencao,
+      `Erro ao consultar manutenção: ${erro.message}`,
+      "erro"
+    );
+
+  } finally {
+    carregandoManutencao = false;
+  }
+}
+
+/* =========================================
+   MODO DE MANUTENÇÃO: SALVAR
+========================================= */
+
+async function salvarManutencaoAdmin() {
+  if (salvandoManutencao || publicando || salvandoNotificacao) return;
+
+  salvandoManutencao = true;
+  el.salvarManutencao.disabled = true;
+  el.manutencaoAtiva.disabled = true;
+
+  try {
+    await garantirConexao();
+
+    const configuracao = {
+      ativo: el.manutencaoAtiva.checked
+    };
+
+    mostrarStatus(
+      el.statusManutencao,
+      "Salvando configuração no GitHub...",
+      "aviso"
+    );
+
+    const existente = await consultarCaminho(
+      CONFIG.arquivoManutencao
+    );
+
+    await salvarCaminho(
+      CONFIG.arquivoManutencao,
+      textoParaBase64(
+        JSON.stringify(configuracao, null, 2)
+      ),
+      configuracao.ativo
+        ? "Ativando modo de manutenção"
+        : "Desativando modo de manutenção",
+      existente?.sha || null
+    );
+
+    mostrarStatus(
+      el.statusManutencao,
+      configuracao.ativo
+        ? "Modo de manutenção ativado com sucesso! O site público exibirá a página de manutenção."
+        : "Modo de manutenção desativado. O cardápio estará disponível novamente.",
+      "sucesso"
+    );
+
+  } catch (erro) {
+    console.error("Erro ao salvar manutenção:", erro);
+
+    mostrarStatus(
+      el.statusManutencao,
+      `Não foi possível salvar: ${erro.message}`,
+      "erro"
+    );
+
+  } finally {
+    salvandoManutencao = false;
+    el.salvarManutencao.disabled = publicando;
+    el.manutencaoAtiva.disabled = publicando;
+  }
+}
+
+el.salvarManutencao.addEventListener(
+  "click",
+  salvarManutencaoAdmin
+);
+
+/* =========================================
    ATUALIZAR PAINEL
 ========================================= */
 
@@ -1443,6 +1588,7 @@ async function carregarPainel() {
     await carregarDados();
     await carregarListaRemota();
     await carregarNotificacaoAdmin();
+    await carregarManutencaoAdmin();
 
     arquivosAlterados.clear();
     imagensSelecionadas = [];
@@ -1535,6 +1681,7 @@ el.formToken.addEventListener("submit", async evento => {
     await carregarDados();
     await carregarListaRemota();
     await carregarNotificacaoAdmin();
+    await carregarManutencaoAdmin();
 
     renderizarPaginas();
     renderizarSelecionadas();
@@ -1571,7 +1718,13 @@ el.mostrarToken.addEventListener("click", () => {
 ========================================= */
 
 el.sair.addEventListener("click", () => {
-  if (publicando || salvandoNotificacao) return;
+  if (
+    publicando ||
+    salvandoNotificacao ||
+    salvandoManutencao
+  ) {
+    return;
+  }
 
   if (temAlteracoes()) {
     const confirmar = confirm(
@@ -1598,6 +1751,7 @@ el.sair.addEventListener("click", () => {
 
   el.token.value = "";
   el.imagens.value = "";
+  el.manutencaoAtiva.checked = false;
 
   limparURLsTemporarias();
 
@@ -1618,6 +1772,12 @@ el.sair.addEventListener("click", () => {
   mostrarStatus(
     el.statusNotificacao,
     "Conecte-se ao GitHub para carregar as notificações.",
+    "aviso"
+  );
+
+  mostrarStatus(
+    el.statusManutencao,
+    "Conecte-se ao GitHub para consultar o modo de manutenção.",
     "aviso"
   );
 
@@ -1643,6 +1803,7 @@ if (token) {
       await carregarDados();
       await carregarListaRemota();
       await carregarNotificacaoAdmin();
+      await carregarManutencaoAdmin();
 
       renderizarPaginas();
       renderizarSelecionadas();
