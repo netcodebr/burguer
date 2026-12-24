@@ -1,16 +1,23 @@
+
 "use strict";
 
 const URL_CARDAPIO = "./cardapio.json";
 const PASTA_IMAGENS = "./img/";
-const URL_NOTIFICACAO = "./notificacao.json?v=2";
+const URL_NOTIFICACAO = "./notificacao.json?v=3";
 
 const CHAVE_NOTIFICACAO = "chaves_burguer_notificacao_exibida";
 
 function mostrarMensagem(texto) {
   const elemento = document.getElementById("mensagem");
 
-  if (elemento) elemento.textContent = texto;
+  if (elemento) {
+    elemento.textContent = texto;
+  }
 }
+
+/* ==============================
+   CARDÁPIO
+============================== */
 
 function criarCard(pagina, indice) {
   const card = document.createElement("article");
@@ -18,9 +25,9 @@ function criarCard(pagina, indice) {
 
   const imagem = document.createElement("img");
 
-  imagem.src = PASTA_IMAGENS + pagina.arquivo;
+  imagem.src = PASTA_IMAGENS + encodeURIComponent(pagina.arquivo);
   imagem.alt = pagina.nome || `Página ${indice + 1}`;
-  imagem.loading = "lazy";
+  imagem.loading = indice < 2 ? "eager" : "lazy";
   imagem.decoding = "async";
 
   imagem.onerror = function () {
@@ -78,7 +85,8 @@ async function carregarCardapio() {
     const validas = paginas.filter(pagina =>
       pagina &&
       typeof pagina.arquivo === "string" &&
-      pagina.arquivo.toLowerCase().endsWith(".png")
+      pagina.arquivo.toLowerCase().endsWith(".png") &&
+      /^[a-zA-Z0-9._-]+$/.test(pagina.arquivo)
     );
 
     if (!validas.length) {
@@ -101,6 +109,10 @@ async function carregarCardapio() {
   }
 }
 
+/* ==============================
+   NOTIFICAÇÕES
+============================== */
+
 function dataLocalISO() {
   const agora = new Date();
 
@@ -111,7 +123,42 @@ function dataLocalISO() {
   return `${ano}-${mes}-${dia}`;
 }
 
-function fecharNotificacao(fingerprint) {
+function criarIdentificadorNotificacao(dados) {
+  /*
+    Identifica o aviso pelo conteúdo e pela validade.
+    Se o administrador alterar qualquer um desses campos,
+    será considerado um novo aviso.
+  */
+
+  const conteudo = JSON.stringify({
+    titulo: String(dados.titulo || "").trim(),
+    mensagem: String(dados.mensagem || "").trim(),
+    validade: String(dados.validade || "").trim()
+  });
+
+  return conteudo;
+}
+
+function notificacaoJaExibida(identificador) {
+  try {
+    return localStorage.getItem(CHAVE_NOTIFICACAO) === identificador;
+  } catch (erro) {
+    console.warn("Não foi possível consultar o armazenamento.", erro);
+    return false;
+  }
+}
+
+function registrarNotificacaoExibida(identificador) {
+  try {
+    localStorage.setItem(CHAVE_NOTIFICACAO, identificador);
+    return true;
+  } catch (erro) {
+    console.warn("Não foi possível registrar a notificação.", erro);
+    return false;
+  }
+}
+
+function fecharNotificacao() {
   const modal = document.getElementById("modalNotificacao");
 
   if (!modal) return;
@@ -119,13 +166,15 @@ function fecharNotificacao(fingerprint) {
   modal.hidden = true;
   modal.setAttribute("aria-hidden", "true");
 
-  try {
-    sessionStorage.setItem(CHAVE_NOTIFICACAO, fingerprint);
-  } catch (erro) {
-    console.warn("Não foi possível registrar a notificação.", erro);
-  }
+  document.body.classList.remove("notificacao-aberta");
 
-  document.body.style.overflow = "";
+  document.removeEventListener("keydown", tratarTeclaEscape);
+}
+
+function tratarTeclaEscape(evento) {
+  if (evento.key === "Escape") {
+    fecharNotificacao();
+  }
 }
 
 async function carregarNotificacao() {
@@ -135,7 +184,9 @@ async function carregarNotificacao() {
   const fechar = document.getElementById("fecharNotificacao");
   const confirmar = document.getElementById("confirmarNotificacao");
 
-  if (!modal || !titulo || !mensagem || !fechar || !confirmar) return;
+  if (!modal || !titulo || !mensagem || !fechar || !confirmar) {
+    return;
+  }
 
   try {
     const resposta = await fetch(URL_NOTIFICACAO, {
@@ -146,45 +197,67 @@ async function carregarNotificacao() {
 
     const dados = await resposta.json();
 
-    if (!dados || dados.ativo !== true) return;
+    if (!dados || dados.ativo !== true) {
+      return;
+    }
 
     const textoTitulo = String(dados.titulo || "").trim();
     const textoMensagem = String(dados.mensagem || "").trim();
     const validade = String(dados.validade || "").trim();
 
-    if (!textoTitulo || !textoMensagem) return;
-
-    if (validade) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(validade)) return;
-      if (dataLocalISO() > validade) return;
+    if (!textoTitulo || !textoMensagem) {
+      return;
     }
 
-    const fingerprint = JSON.stringify({
+    if (validade) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(validade)) {
+        return;
+      }
+
+      const dataValidade = new Date(`${validade}T00:00:00`);
+
+      if (
+        Number.isNaN(dataValidade.getTime()) ||
+        dataLocalISO() > validade
+      ) {
+        return;
+      }
+    }
+
+    const identificador = criarIdentificadorNotificacao({
       titulo: textoTitulo,
       mensagem: textoMensagem,
       validade
     });
 
-    try {
-      if (sessionStorage.getItem(CHAVE_NOTIFICACAO) === fingerprint) {
-        return;
-      }
-    } catch (erro) {
-      console.warn("Não foi possível consultar a sessão.", erro);
+    /*
+      Se o visitante já viu este mesmo aviso,
+      não abre novamente, mesmo em outra visita.
+    */
+
+    if (notificacaoJaExibida(identificador)) {
+      return;
     }
 
     titulo.textContent = textoTitulo;
     mensagem.textContent = textoMensagem;
 
+    /*
+      Registra antes de abrir o modal.
+      Isso evita que recarregamentos façam o aviso reaparecer.
+    */
+
+    registrarNotificacaoExibida(identificador);
+
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
 
-    document.body.style.overflow = "hidden";
+    document.body.classList.add("notificacao-aberta");
 
-    fechar.onclick = () => fecharNotificacao(fingerprint);
+    fechar.onclick = fecharNotificacao;
 
     confirmar.onclick = () => {
-      fecharNotificacao(fingerprint);
+      fecharNotificacao();
 
       document.getElementById("titulo-cardapio")?.scrollIntoView({
         behavior: "smooth",
@@ -194,23 +267,21 @@ async function carregarNotificacao() {
 
     modal.onclick = evento => {
       if (evento.target === modal) {
-        fecharNotificacao(fingerprint);
+        fecharNotificacao();
       }
     };
 
-    const teclaEscape = evento => {
-      if (evento.key === "Escape" && !modal.hidden) {
-        fecharNotificacao(fingerprint);
-        document.removeEventListener("keydown", teclaEscape);
-      }
-    };
-
-    document.addEventListener("keydown", teclaEscape);
+    document.removeEventListener("keydown", tratarTeclaEscape);
+    document.addEventListener("keydown", tratarTeclaEscape);
 
   } catch (erro) {
     console.warn("Não foi possível carregar a notificação:", erro);
   }
 }
+
+/* ==============================
+   INICIALIZAÇÃO
+============================== */
 
 document.addEventListener("DOMContentLoaded", () => {
   carregarCardapio();

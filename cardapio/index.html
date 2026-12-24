@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -97,6 +98,7 @@
       font-size: clamp(24px, 6vw, 31px);
       font-weight: 800;
       line-height: 1.2;
+      overflow-wrap: anywhere;
     }
 
     .notificacao-modal p {
@@ -129,6 +131,10 @@
       transform: translateY(-2px);
     }
 
+    body.notificacao-aberta {
+      overflow: hidden;
+    }
+
     @keyframes aparecerFundo {
       from { opacity: 0; }
       to { opacity: 1; }
@@ -148,6 +154,13 @@
     @media (max-width: 480px) {
       .notificacao-modal {
         padding: 36px 22px 24px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .notificacao-overlay,
+      .notificacao-modal {
+        animation: none;
       }
     }
   </style>
@@ -237,7 +250,7 @@
     </section>
   </div>
 
-  <script src="./script.js?v=2" defer></script>
+  <script src="./script.js?v=3" defer></script>
 
   <script>
     document.getElementById("anoAtual").textContent =

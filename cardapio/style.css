@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -31,7 +32,7 @@ body {
   line-height: 1.5;
 }
 
-/* ===== TOPO ===== */
+/* TOPO */
 
 .topo {
   position: sticky;
@@ -95,7 +96,7 @@ body {
   }
 }
 
-/* ===== APRESENTAÇÃO ===== */
+/* APRESENTAÇÃO */
 
 .apresentacao {
   position: relative;
@@ -147,7 +148,7 @@ body {
   line-height: 1.6;
 }
 
-/* ===== CARDÁPIO ===== */
+/* CARDÁPIO */
 
 .area-cardapio {
   width: min(1180px, 90%);
@@ -187,20 +188,21 @@ body {
   display: none;
 }
 
-/* ===== CARDS ===== */
+/* PÁGINAS */
 
-.grade-cardapio {
+#cardapio {
+  width: 100%;
+  max-width: 1200px;
+  margin: 30px auto;
+  padding: 0 16px;
   display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, 280px), 1fr)
-  );
-  gap: 26px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
 
-.item-cardapio {
-  display: flex;
-  flex-direction: column;
+#cardapio .card-cardapio {
+  width: 100%;
+  min-width: 0;
   overflow: hidden;
   background: linear-gradient(
     180deg,
@@ -208,42 +210,32 @@ body {
     #121214 100%
   );
   border: 1px solid var(--borda);
-  border-radius: var(--raio);
+  border-radius: 14px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s ease,
     border-color 0.28s ease,
     box-shadow 0.28s ease;
 }
 
-.item-cardapio:hover {
-  transform: translateY(-6px);
+#cardapio .card-cardapio:hover {
+  transform: translateY(-5px);
   border-color: var(--borda-destaque);
-  box-shadow:
-    var(--sombra-card),
-    0 0 0 1px rgba(233, 165, 43, 0.15);
+  box-shadow: var(--sombra-card);
 }
 
-.item-cardapio img {
+#cardapio .card-cardapio img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;
   object-fit: contain;
   background: #131315;
-  transition: transform 0.35s ease;
-}
-
-.item-cardapio:hover img {
-  transform: scale(1.03);
 }
 
 .item-info {
   padding: 18px 20px;
   border-top: 1px solid var(--borda);
   background: var(--superficie);
-  position: relative;
-  z-index: 1;
 }
 
 .item-info h3 {
@@ -251,12 +243,6 @@ body {
   font-size: 16px;
   font-weight: 700;
   color: var(--texto);
-  letter-spacing: -0.01em;
-  transition: color 0.2s ease;
-}
-
-.item-cardapio:hover .item-info h3 {
-  color: var(--destaque);
 }
 
 .erro-imagem {
@@ -267,7 +253,7 @@ body {
   background: rgba(242, 139, 130, 0.06);
 }
 
-/* ===== RODAPÉ ===== */
+/* RODAPÉ */
 
 .rodape {
   padding: 44px 20px;
@@ -289,7 +275,7 @@ body {
   font-size: 12.5px;
 }
 
-/* ===== RESPONSIVO ===== */
+/* RESPONSIVO */
 
 @media (max-width: 600px) {
   .topo {
@@ -319,42 +305,19 @@ body {
     padding: 48px 0 64px;
   }
 
-  .grade-cardapio {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-}
-/* CARDÁPIO NO COMPUTADOR */
-#cardapio {
-  width: 100%;
-  max-width: 1200px;
-  margin: 30px auto;
-  padding: 0 16px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  box-sizing: border-box;
-}
-
-#cardapio .card-cardapio {
-  width: 100%;
-  overflow: hidden;
-  border-radius: 14px;
-  box-sizing: border-box;
-}
-
-#cardapio .card-cardapio img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-}
-
-/* CELULAR: UMA PÁGINA POR LINHA */
-@media (max-width: 600px) {
   #cardapio {
     grid-template-columns: 1fr;
     padding: 0 12px;
     gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
