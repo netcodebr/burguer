@@ -7,10 +7,12 @@
 
   <title>Chaves Burguer | Cardápio</title>
 
-  <meta name="description" content="Confira o cardápio do Chaves Burguer e escolha seu próximo lanche favorito.">
+  <meta name="description" content="Confira o cardápio do Chaves Burguer, conheça nossos lanches, horários de funcionamento e formas de contato.">
   <meta name="theme-color" content="#0d0d0e">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://netcodebr.github.io/burguer/cardapio/">
 
-  <!-- Open Graph: Facebook, WhatsApp e outros -->
+  <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Chaves Burguer | Cardápio">
   <meta property="og:description" content="Confira o cardápio do Chaves Burguer e escolha seu próximo lanche favorito.">
@@ -18,7 +20,6 @@
   <meta property="og:site_name" content="Chaves Burguer">
   <meta property="og:locale" content="pt_BR">
 
-  <!-- Imagem de compartilhamento -->
   <meta property="og:image" content="https://netcodebr.github.io/burguer/cardapio/icons/icon-512.png">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
@@ -30,10 +31,14 @@
   <meta name="twitter:description" content="Confira o cardápio do Chaves Burguer e escolha seu próximo lanche favorito.">
   <meta name="twitter:image" content="https://netcodebr.github.io/burguer/cardapio/icons/icon-512.png">
 
+  <!-- Ícones e arquivos -->
   <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=6">
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="./style.css?v=7">
+  <link rel="stylesheet" href="./institucional.css?v=2">
 
 </head>
 
@@ -45,12 +50,14 @@
     </a>
 
     <div class="status-loja">
-      <span class="status-ponto"></span>
+      <span class="status-ponto" aria-hidden="true"></span>
       <span id="textoStatus">Cardápio disponível</span>
     </div>
   </header>
 
   <main>
+
+    <!-- APRESENTAÇÃO -->
 
     <section class="apresentacao">
       <p class="sobretitulo">SABOR QUE MARCA</p>
@@ -66,13 +73,20 @@
       </p>
     </section>
 
+    <!-- CARDÁPIO -->
+
     <section class="area-cardapio" aria-labelledby="titulo-cardapio">
 
       <div class="titulo-secao">
         <h2 id="titulo-cardapio">Nosso Cardápio</h2>
       </div>
 
-      <div id="mensagem" class="mensagem" role="status"></div>
+      <div
+        id="mensagem"
+        class="mensagem"
+        role="status"
+        aria-live="polite"
+      ></div>
 
       <div id="cardapio" class="grade-cardapio"></div>
 
@@ -80,7 +94,12 @@
 
     <!-- INFORMAÇÕES DO ESTABELECIMENTO -->
 
-    <section id="informacoesLoja" class="informacoes-loja" hidden>
+    <section
+      id="informacoesLoja"
+      class="informacoes-loja"
+      aria-label="Informações da loja"
+      hidden
+    >
 
       <div class="informacoes-grupo" id="grupoFuncionamento">
 
@@ -103,6 +122,7 @@
             href="#"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Acessar Instagram do Chaves Burguer"
             hidden
           >
             <img
@@ -118,6 +138,7 @@
             href="#"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Conversar pelo WhatsApp"
             hidden
           >
             <img
@@ -133,6 +154,7 @@
             href="#"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Ver endereço no mapa"
             hidden
           >
             <img
@@ -151,7 +173,7 @@
 
   </main>
 
-  <!-- RODAPÉ -->
+  <!-- RODAPÉ INSTITUCIONAL -->
 
   <footer class="rodape">
 
@@ -159,6 +181,7 @@
       class="logo-rodape"
       src="./icons/logo.svg"
       alt="Chaves Burguer"
+      loading="lazy"
     >
 
     <p>
@@ -166,13 +189,36 @@
       Chaves Burguer. Todos os direitos reservados.
     </p>
 
+    <nav class="rodape-links" aria-label="Links institucionais">
+
+      <a href="./sobre.html">
+        Sobre nós
+      </a>
+
+      <span aria-hidden="true">|</span>
+
+      <a href="./contato.html">
+        Contato
+      </a>
+
+      <span aria-hidden="true">|</span>
+
+      <a href="./privacidade.html">
+        Política de Privacidade
+      </a>
+
+    </nav>
+
   </footer>
+
+  <!-- BOTÃO WHATSAPP -->
 
   <a
     id="botaoPedir"
     class="botao-pedir"
     target="_blank"
     rel="noopener noreferrer"
+    aria-label="Fazer pedido pelo WhatsApp"
     hidden
   >Pedir pelo WhatsApp</a>
 
@@ -184,12 +230,14 @@
     hidden
     aria-hidden="true"
   >
+
     <div
       class="lightbox-conteudo"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lightboxLegenda"
     >
+
       <button
         id="fecharLightbox"
         class="lightbox-fechar"
@@ -200,7 +248,9 @@
       <img id="lightboxImagem" src="" alt="">
 
       <p id="lightboxLegenda" class="lightbox-legenda"></p>
+
     </div>
+
   </div>
 
   <!-- MODAL DE NOTIFICAÇÃO -->
@@ -249,7 +299,11 @@
 
   </div>
 
+  <!-- JAVASCRIPT PRINCIPAL -->
+
   <script src="./script.js?v=7" defer></script>
+
+  <!-- ANO AUTOMÁTICO -->
 
   <script>
     document.getElementById("anoAtual").textContent =

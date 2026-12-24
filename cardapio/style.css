@@ -32,13 +32,17 @@ body {
   line-height: 1.5;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* TOPO */
 
 .topo {
   position: sticky;
   top: 0;
   z-index: 50;
-  min-height: 80px;
+  min-height: 90px;
   padding: 12px max(5%, calc((100% - 1180px) / 2));
   display: flex;
   align-items: center;
@@ -52,8 +56,8 @@ body {
 
 .marca img {
   display: block;
-  width: 165px;
-  max-height: 54px;
+  width: 220px;
+  max-height: 75px;
   object-fit: contain;
   transition: transform 0.25s ease;
 }
@@ -122,13 +126,17 @@ body {
   font-weight: 800;
   text-decoration: none;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease;
+}
+
+.botao-pedir:hover {
+  transform: translateY(-3px);
 }
 
 .botao-pedir[hidden] {
-  display: none;
+  display: none !important;
 }
 
-/* Espaço para o botão não cobrir o rodapé */
 body.com-botao-pedir .rodape {
   padding-bottom: 100px;
 }
@@ -470,6 +478,43 @@ body.notificacao-aberta {
   font-size: 12.5px;
 }
 
+/* LINKS INSTITUCIONAIS */
+
+.rodape-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px auto 0;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.rodape-links a {
+  color: var(--destaque);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.rodape-links a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.rodape-links span {
+  color: #55555d;
+  font-size: 12px;
+}
+
+.rodape-links a:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 5px;
+  border-radius: 3px;
+}
+
 /* MODAL DE NOTIFICAÇÃO */
 
 .notificacao-overlay[hidden] {
@@ -587,6 +632,8 @@ body.notificacao-aberta {
   transform: translateY(-2px);
 }
 
+/* ANIMAÇÕES */
+
 @keyframes aparecerFundo {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -597,10 +644,19 @@ body.notificacao-aberta {
     opacity: 0;
     transform: translateY(18px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* FOCO ACESSÍVEL */
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 4px;
 }
 
 /* RESPONSIVO */
@@ -608,12 +664,13 @@ body.notificacao-aberta {
 @media (max-width: 600px) {
 
   .topo {
-    min-height: 66px;
+    min-height: 78px;
     padding: 10px 5%;
   }
 
   .marca img {
-    width: 130px;
+    width: 180px;
+    max-height: 65px;
   }
 
   .status-loja {
@@ -658,6 +715,18 @@ body.notificacao-aberta {
   .notificacao-modal {
     padding: 36px 22px 24px;
   }
+
+  .rodape {
+    padding: 36px 16px;
+  }
+
+  .rodape-links {
+    gap: 9px;
+  }
+
+  .rodape-links a {
+    font-size: 12px;
+  }
 }
 
 /* ACESSIBILIDADE */
@@ -669,6 +738,7 @@ body.notificacao-aberta {
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 
