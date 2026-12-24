@@ -193,18 +193,14 @@ function temAlteracoes() {
 }
 
 function contarAlteracoes() {
-  const atuais = new Set(paginas.map(p => p.arquivo));
-  const originais = new Set(paginasOriginais.map(p => p.arquivo));
+  const numero = nome => nome.replace(/\.[^.]+$/, "");
+  const atuais = new Set(paginas.map(p => numero(p.arquivo)));
 
-  let removidas = 0;
+  const removidas = paginasOriginais.filter(
+    p => !atuais.has(numero(p.arquivo))
+  ).length;
 
-  originais.forEach(nome => {
-    if (!atuais.has(nome)) removidas++;
-  });
-
-  const novas = paginas.filter(p => !originais.has(p.arquivo)).length;
-
-  return arquivosAlterados.size + removidas + novas;
+  return arquivosAlterados.size + removidas;
 }
 
 function atualizarResumo() {
@@ -273,7 +269,7 @@ async function listarArquivosRemotos() {
 
   return dados.filter(item =>
     item.type === "file" &&
-    /^pagina-\d{2,}\.png$/i.test(item.name)
+    /^pagina-\d{2,}\.(png|webp|jpg)$/i.test(item.name)
   );
 }
 
@@ -333,7 +329,7 @@ async function carregarDados() {
   paginas = lista.map((item, indice) => {
     const arquivo = String(item.arquivo || "").trim();
 
-    if (!/^pagina-\d{2,}\.png$/i.test(arquivo)) {
+    if (!/^pagina-\d{2,}\.(png|webp|jpg)$/i.test(arquivo)) {
       throw new Error(`Nome de arquivo inválido na página ${indice + 1}.`);
     }
 
@@ -634,6 +630,118 @@ document.addEventListener("pointerup", () => {
 });
 
 /* =========================================
+   COMPRIMIR IMAGENS
+========================================= */
+
+const LARGURA_MAXIMA = 1400;
+const QUALIDADE = 0.85;
+const EXTENSOES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+
+function imagemValida(arquivo) {
+  return Boolean(EXTENSOES[arquivo.type]);
+}
+
+function gerarBlob(tela, tipo) {
+  return new Promise(resolve => tela.toBlob(resolve, tipo, QUALIDADE));
+}
+
+async function comprimirImagem(arquivo) {
+  const imagem = await createImageBitmap(arquivo);
+  const escala = Math.min(1, LARGURA_MAXIMA / imagem.width);
+
+  const tela = document.createElement("canvas");
+  tela.width = Math.round(imagem.width * escala);
+  tela.height = Math.round(imagem.height * escala);
+
+  const contexto = tela.getContext("2d");
+  contexto.imageSmoothingQuality = "high";
+  contexto.drawImage(imagem, 0, 0, tela.width, tela.height);
+
+  let blob = await gerarBlob(tela, "image/webp");
+
+  // Alguns navegadores (Safari) não geram WebP: usa JPG com fundo branco
+  if (!blob || blob.type !== "image/webp") {
+    contexto.globalCompositeOperation = "destination-over";
+    contexto.fillStyle = "#fff";
+    contexto.fillRect(0, 0, tela.width, tela.height);
+    blob = await gerarBlob(tela, "image/jpeg");
+  }
+
+  imagem.close();
+
+  // Se não ficou menor, mantém o original
+  if (!blob || blob.size >= arquivo.size) return arquivo;
+
+  const base = arquivo.name.replace(/\.[^.]+$/, "");
+
+  return new File([blob], `${base}.${EXTENSOES[blob.type]}`, { type: blob.type });
+}
+
+// Troca a imagem de uma página, ajustando a extensão do arquivo
+function definirImagem(pagina, arquivo) {
+  const anterior = arquivosAlterados.get(pagina.arquivo);
+
+  arquivosAlterados.delete(pagina.arquivo);
+  imagensSelecionadas = imagensSelecionadas.filter(item => item !== anterior);
+
+  pagina.arquivo = pagina.arquivo.replace(/\.[^.]+$/, `.${EXTENSOES[arquivo.type]}`);
+  arquivosAlterados.set(pagina.arquivo, arquivo);
+}
+
+async function otimizarPublicadas() {
+  if (publicando) return;
+
+  const pendentes = paginas.filter(pagina =>
+    /\.png$/i.test(pagina.arquivo) && !arquivosAlterados.has(pagina.arquivo)
+  );
+
+  if (!pendentes.length) {
+    mostrarStatus(el.statusPublicacao, "Não há imagens para otimizar. Conecte-se primeiro, se ainda não conectou.", "aviso");
+    return;
+  }
+
+  bloquearInterface(true);
+
+  let antes = 0;
+  let depois = 0;
+  let falhas = 0;
+
+  for (const [indice, pagina] of pendentes.entries()) {
+    mostrarStatus(el.statusPublicacao, `Otimizando ${indice + 1} de ${pendentes.length}...`, "aviso");
+
+    try {
+      const resposta = await fetch(obterImagem(pagina), { cache: "no-store" });
+      if (!resposta.ok) throw new Error(`Erro HTTP ${resposta.status}`);
+
+      const original = new File([await resposta.blob()], pagina.arquivo, { type: "image/png" });
+      const menor = await comprimirImagem(original);
+
+      if (menor === original) continue;
+
+      antes += original.size;
+      depois += menor.size;
+      definirImagem(pagina, menor);
+    } catch (erro) {
+      console.error(`Falha ao otimizar ${pagina.arquivo}:`, erro);
+      falhas++;
+    }
+  }
+
+  bloquearInterface(false);
+  renderizarPaginas();
+
+  mostrarStatus(
+    el.statusPublicacao,
+    `De ${formatarTamanho(antes)} para ${formatarTamanho(depois)}. ` +
+      (falhas ? `${falhas} falharam. ` : "") +
+      "Confira as imagens e clique em publicar.",
+    falhas ? "aviso" : "sucesso"
+  );
+}
+
+$("otimizar").addEventListener("click", otimizarPublicadas);
+
+/* =========================================
    SUBSTITUIR UMA PÁGINA
 ========================================= */
 
@@ -645,20 +753,17 @@ function selecionarSubstituicao(indice) {
 
   const seletor = document.createElement("input");
   seletor.type = "file";
-  seletor.accept = "image/png,.png";
+  seletor.accept = "image/png,image/jpeg,image/webp";
 
-  seletor.addEventListener("change", () => {
+  seletor.addEventListener("change", async () => {
     const arquivo = seletor.files?.[0];
 
     if (!arquivo) return;
 
-    if (
-      arquivo.type !== "image/png" &&
-      !arquivo.name.toLowerCase().endsWith(".png")
-    ) {
+    if (!imagemValida(arquivo)) {
       mostrarStatus(
         el.statusPublicacao,
-        "Selecione uma imagem PNG.",
+        "Selecione uma imagem PNG, JPG ou WebP.",
         "erro"
       );
       return;
@@ -673,7 +778,13 @@ function selecionarSubstituicao(indice) {
       return;
     }
 
-    arquivosAlterados.set(pagina.arquivo, arquivo);
+    try {
+      definirImagem(pagina, await comprimirImagem(arquivo));
+    } catch (erro) {
+      console.error(erro);
+      mostrarStatus(el.statusPublicacao, "Não foi possível ler essa imagem.", "erro");
+      return;
+    }
 
     mostrarStatus(
       el.statusPublicacao,
@@ -734,32 +845,29 @@ function proximoNumeroArquivo() {
   const numeros = [];
 
   arquivosRemotos.forEach((arquivo, nome) => {
-    const resultado = nome.match(/^pagina-(\d+)\.png$/i);
+    const resultado = nome.match(/^pagina-(\d+)\.(?:png|webp|jpg)$/i);
     if (resultado) numeros.push(Number(resultado[1]));
   });
 
   paginas.forEach(pagina => {
-    const resultado = pagina.arquivo.match(/^pagina-(\d+)\.png$/i);
+    const resultado = pagina.arquivo.match(/^pagina-(\d+)\.(?:png|webp|jpg)$/i);
     if (resultado) numeros.push(Number(resultado[1]));
   });
 
   return (numeros.length ? Math.max(...numeros) : 0) + 1;
 }
 
-el.imagens.addEventListener("change", () => {
+el.imagens.addEventListener("change", async () => {
   if (publicando) return;
 
   const arquivos = Array.from(el.imagens.files || []);
 
-  const invalidos = arquivos.filter(arquivo =>
-    arquivo.type !== "image/png" &&
-    !arquivo.name.toLowerCase().endsWith(".png")
-  );
+  const invalidos = arquivos.filter(arquivo => !imagemValida(arquivo));
 
   if (invalidos.length) {
     mostrarStatus(
       el.statusPublicacao,
-      "Selecione somente imagens PNG.",
+      "Selecione somente imagens PNG, JPG ou WebP.",
       "erro"
     );
 
@@ -771,7 +879,27 @@ el.imagens.addEventListener("change", () => {
 
   let numero = proximoNumeroArquivo();
 
-  arquivos.forEach(arquivo => {
+  bloquearInterface(true);
+  mostrarStatus(el.statusPublicacao, "Comprimindo imagens...", "aviso");
+
+  let comprimidas;
+
+  try {
+    comprimidas = [];
+
+    for (const arquivo of arquivos) {
+      comprimidas.push(await comprimirImagem(arquivo));
+    }
+  } catch (erro) {
+    console.error(erro);
+    mostrarStatus(el.statusPublicacao, "Não foi possível ler uma das imagens.", "erro");
+    el.imagens.value = "";
+    return;
+  } finally {
+    bloquearInterface(false);
+  }
+
+  comprimidas.forEach(arquivo => {
     if (arquivo.size > 100 * 1024 * 1024) {
       mostrarStatus(
         el.statusPublicacao,
@@ -781,7 +909,7 @@ el.imagens.addEventListener("change", () => {
       return;
     }
 
-    const nome = `pagina-${String(numero).padStart(2, "0")}.png`;
+    const nome = `pagina-${String(numero).padStart(2, "0")}.${EXTENSOES[arquivo.type]}`;
 
     paginas.push({
       nome: `Cardápio - Página ${paginas.length + 1}`,

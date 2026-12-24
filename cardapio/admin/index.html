@@ -345,18 +345,22 @@
         </div>
       </div>
 
+      <button type="button" id="otimizar" class="botao secundario" style="width:100%; margin-bottom:14px;">
+        Otimizar imagens publicadas
+      </button>
+
       <div class="adicionar-area">
         <input
           type="file"
           id="imagens"
-          accept="image/png,.png"
+          accept="image/png,image/jpeg,image/webp"
           multiple
         >
 
         <label for="imagens" class="seletor">
           <span class="seletor-icone">＋</span>
           <strong>Adicionar novas páginas</strong>
-          <small>Selecione uma ou várias imagens PNG</small>
+          <small>Selecione uma ou várias imagens PNG, JPG ou WebP</small>
         </label>
 
         <div id="listaSelecionadas" class="lista-selecionadas"></div>
@@ -520,7 +524,7 @@
     <span>Painel administrativo</span>
   </footer>
 
-  <script src="./script.js?v=2" defer></script>
+  <script src="./script.js?v=3" defer></script>
 
 </body>
 </html>
