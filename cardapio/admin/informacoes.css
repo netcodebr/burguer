@@ -15,15 +15,17 @@
 
 .campo-informacao input,
 .campo-informacao textarea {
+  box-sizing: border-box;
   width: 100%;
   min-height: 46px;
   padding: 13px 14px;
   color: #f5f5f7;
   background: #111113;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255, 255, 255, .12);
   border-radius: 10px;
   font: inherit;
   outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
 }
 
 .campo-informacao textarea {
@@ -34,6 +36,13 @@
 .campo-informacao input:focus,
 .campo-informacao textarea:focus {
   border-color: #e9a52b;
+  box-shadow: 0 0 0 3px rgba(233, 165, 43, .12);
+}
+
+.campo-informacao input:disabled,
+.campo-informacao textarea:disabled {
+  opacity: .65;
+  cursor: not-allowed;
 }
 
 .campo-informacao small {
@@ -51,14 +60,20 @@
 
 .informacoes-acoes button {
   width: 100%;
+  min-height: 44px;
+}
+
+.informacoes-acoes button:disabled {
+  opacity: .6;
+  cursor: wait;
 }
 
 .informacoes-aviso {
   margin-top: 22px;
   padding: 14px;
-  border: 1px solid rgba(245,166,35,.2);
+  border: 1px solid rgba(245, 166, 35, .2);
   border-radius: 9px;
-  background: rgba(245,166,35,.045);
+  background: rgba(245, 166, 35, .045);
 }
 
 .informacoes-aviso strong {
@@ -73,8 +88,19 @@
   line-height: 1.6;
 }
 
+#statusInformacoes {
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 600px) {
   .informacoes-acoes {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campo-informacao input,
+  .campo-informacao textarea {
+    transition: none;
   }
 }

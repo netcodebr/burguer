@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111111">
+  <meta name="description" content="Área administrativa para editar as informações do Chaves Burguer.">
 
   <title>Informações do estabelecimento | Chaves Burguer</title>
 
@@ -12,18 +13,17 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./informacoes.css">
 
-  <script src="./informacoes.js" defer></script>
+  <script src="./informacoes.js?v=5" defer></script>
 </head>
 
 <body>
-
   <header class="topo">
     <div class="topo-conteudo">
       <a href="./index.html" class="voltar">← Voltar ao painel</a>
 
       <div class="marca">
         <div class="marca-icone">
-          <img src="../icons/icon-512.png" alt="Chaves Burguer">
+          <img src="../icons/icon-512.png" alt="" width="64" height="64">
         </div>
         <div>
           <h1>Chaves <span>Burguer</span></h1>
@@ -39,85 +39,92 @@
   </header>
 
   <main class="container">
-
-    <section class="painel">
-
+    <section class="painel" aria-labelledby="tituloInformacoes">
       <div class="titulo-painel">
-        <div class="icone-painel">⚙</div>
+        <div class="icone-painel" aria-hidden="true">⚙</div>
         <div>
-          <h2>Dados do estabelecimento</h2>
+          <h2 id="tituloInformacoes">Dados do estabelecimento</h2>
           <p>Essas informações serão exibidas no cardápio público.</p>
         </div>
       </div>
 
-      <div class="informacoes-form">
+      <form id="formInformacoes" novalidate>
+        <div class="informacoes-form">
+          <div class="campo-informacao">
+            <label for="instagram">Instagram</label>
+            <input
+              id="instagram"
+              name="instagram"
+              type="text"
+              maxlength="150"
+              autocomplete="url"
+              placeholder="@seuinstagram"
+              aria-describedby="ajudaInstagram"
+            >
+            <small id="ajudaInstagram">Digite o @ do perfil ou o link completo.</small>
+          </div>
 
-        <div class="campo-informacao">
-          <label for="instagram">Instagram</label>
-          <input
-            id="instagram"
-            type="text"
-            maxlength="150"
-            placeholder="@seuinstagram"
-          >
-          <small>Digite o @ do perfil ou o link completo.</small>
+          <div class="campo-informacao">
+            <label for="whatsapp">WhatsApp</label>
+            <input
+              id="whatsapp"
+              name="whatsapp"
+              type="tel"
+              inputmode="numeric"
+              maxlength="20"
+              autocomplete="tel"
+              placeholder="5511999999999"
+              aria-describedby="ajudaWhatsapp"
+            >
+            <small id="ajudaWhatsapp">Informe o número com código do país e DDD. Exemplo: 5511999999999.</small>
+          </div>
+
+          <div class="campo-informacao">
+            <label for="dias">Dias de funcionamento</label>
+            <input
+              id="dias"
+              name="dias"
+              type="text"
+              maxlength="150"
+              placeholder="Ex.: Terça a domingo"
+            >
+          </div>
+
+          <div class="campo-informacao">
+            <label for="horario">Horário de funcionamento</label>
+            <input
+              id="horario"
+              name="horario"
+              type="text"
+              maxlength="100"
+              placeholder="Ex.: 18h às 23h"
+            >
+          </div>
+
+          <div class="campo-informacao">
+            <label for="endereco">Endereço (opcional)</label>
+            <textarea
+              id="endereco"
+              name="endereco"
+              maxlength="300"
+              rows="3"
+              placeholder="Digite o endereço do estabelecimento"
+            ></textarea>
+          </div>
         </div>
 
-        <div class="campo-informacao">
-          <label for="whatsapp">WhatsApp</label>
-          <input
-            id="whatsapp"
-            type="text"
-            inputmode="numeric"
-            maxlength="20"
-            placeholder="5511999999999"
-          >
-          <small>Informe o número com código do país e DDD. Exemplo: 5511999999999.</small>
+        <div class="informacoes-acoes">
+          <button type="submit" id="salvarInformacoes" class="botao principal">
+            Salvar e publicar
+          </button>
+
+          <button type="button" id="recarregarInformacoes" class="botao secundario">
+            Recarregar dados
+          </button>
         </div>
+      </form>
 
-        <div class="campo-informacao">
-          <label for="dias">Dias de funcionamento</label>
-          <input
-            id="dias"
-            type="text"
-            maxlength="150"
-            placeholder="Ex.: Terça a domingo"
-          >
-        </div>
-
-        <div class="campo-informacao">
-          <label for="horario">Horário de funcionamento</label>
-          <input
-            id="horario"
-            type="text"
-            maxlength="100"
-            placeholder="Ex.: 18h às 23h"
-          >
-        </div>
-
-        <div class="campo-informacao">
-          <label for="endereco">Endereço (opcional)</label>
-          <textarea
-            id="endereco"
-            maxlength="300"
-            rows="3"
-            placeholder="Digite o endereço do estabelecimento"
-          ></textarea>
-        </div>
-
-      </div>
-
-      <div class="informacoes-acoes">
-        <button type="button" id="salvarInformacoes" class="botao principal">
-          Salvar e publicar
-        </button>
-
-        <button type="button" id="recarregarInformacoes" class="botao secundario">
-          Recarregar dados
-        </button>
-      </div>
-
-      <p id="statusInformacoes" class="status" aria-live="polite">
+      <p id="statusInformacoes" class="status" role="status" aria-live="polite">
         Verificando conexão com o GitHub...
       </p>
 
@@ -128,15 +135,12 @@
           O token da sessão será reutilizado nesta página.
         </p>
       </div>
-
     </section>
-
   </main>
 
   <footer>
     <strong>CHAVES BURGUER</strong>
     <span>Informações do estabelecimento</span>
   </footer>
-
 </body>
 </html>

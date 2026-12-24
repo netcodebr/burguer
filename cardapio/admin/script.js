@@ -18,6 +18,16 @@ const CONFIG = Object.freeze({
 const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
 const STORAGE_TOKEN = "chaves_burguer_github_token";
 
+const EXTENSOES = Object.freeze({
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp"
+});
+
+const TAMANHO_MAXIMO = 100 * 1024 * 1024;
+const LARGURA_MAXIMA = 1400;
+const QUALIDADE = 0.85;
+
 /* =========================================
    ELEMENTOS
 ========================================= */
@@ -81,18 +91,26 @@ let imagensSelecionadas = [];
 
 let arquivosRemotos = new Map();
 
+let operacaoEmAndamento = false;
 let publicando = false;
 let carregando = false;
-let arrasteEmAndamento = false;
 
 let urlsTemporarias = [];
 
 let notificacaoOriginal = null;
+
 let carregandoNotificacao = false;
 let salvandoNotificacao = false;
 
 let carregandoManutencao = false;
 let salvandoManutencao = false;
+
+/*
+  Arquivos que não foram removidos do GitHub após
+  a publicação do JSON. Serão tentados novamente
+  na próxima publicação.
+*/
+const arquivosPendentesExclusao = new Set();
 
 /* =========================================
    CAMINHOS
@@ -120,33 +138,89 @@ function mostrarStatus(elemento, mensagem, tipo = "") {
   elemento.className = `status ${tipo}`;
 }
 
-function bloquearInterface(valor) {
-  publicando = valor;
+function atualizarResumo() {
+  if (!el.totalPaginas || !el.totalAlteracoes) return;
 
-  el.publicar.disabled = valor || !temAlteracoes();
-  el.descartar.disabled = valor || !temAlteracoes();
-  el.atualizarLista.disabled = valor;
-  el.imagens.disabled = valor;
+  el.totalPaginas.textContent = paginas.length;
+  el.totalAlteracoes.textContent = contarAlteracoes();
 
-  if (el.salvarNotificacao) {
-    el.salvarNotificacao.disabled = valor || salvandoNotificacao;
+  const alteracoes = temAlteracoes();
+
+  if (el.publicar) {
+    el.publicar.disabled = operacaoEmAndamento || !alteracoes;
   }
 
-  if (el.removerNotificacao) {
-    el.removerNotificacao.disabled = valor || salvandoNotificacao;
-  }
-
-  if (el.salvarManutencao) {
-    el.salvarManutencao.disabled = valor || salvandoManutencao;
-  }
-
-  if (el.manutencaoAtiva) {
-    el.manutencaoAtiva.disabled = valor || salvandoManutencao;
+  if (el.descartar) {
+    el.descartar.disabled =
+      operacaoEmAndamento || !temAlteracoesLocais();
   }
 }
 
+function atualizarBloqueioInterface() {
+  const bloqueado = operacaoEmAndamento;
+
+  if (el.publicar) {
+    el.publicar.disabled = bloqueado || !temAlteracoes();
+  }
+
+  if (el.descartar) {
+    el.descartar.disabled =
+      bloqueado || !temAlteracoesLocais();
+  }
+
+  if (el.atualizarLista) {
+    el.atualizarLista.disabled = bloqueado;
+  }
+
+  if (el.imagens) {
+    el.imagens.disabled = bloqueado;
+  }
+
+  if (el.salvarNotificacao) {
+    el.salvarNotificacao.disabled = bloqueado;
+  }
+
+  if (el.removerNotificacao) {
+    el.removerNotificacao.disabled = bloqueado;
+  }
+
+  if (el.salvarManutencao) {
+    el.salvarManutencao.disabled = bloqueado;
+  }
+
+  if (el.manutencaoAtiva) {
+    el.manutencaoAtiva.disabled = bloqueado;
+  }
+}
+
+function iniciarOperacao(tipo = "geral") {
+  if (operacaoEmAndamento) return false;
+
+  operacaoEmAndamento = true;
+  publicando = tipo === "publicacao";
+  carregando = tipo === "carregamento";
+  salvandoNotificacao = tipo === "notificacao";
+  salvandoManutencao = tipo === "manutencao";
+
+  atualizarBloqueioInterface();
+
+  return true;
+}
+
+function finalizarOperacao() {
+  operacaoEmAndamento = false;
+  publicando = false;
+  carregando = false;
+  salvandoNotificacao = false;
+  salvandoManutencao = false;
+
+  atualizarBloqueioInterface();
+}
+
 function atualizarProgresso(valor, mensagem) {
-  const percentual = Math.max(0, Math.min(100, valor));
+  const percentual = Math.max(0, Math.min(100, Math.round(valor)));
+
+  if (!el.areaProgresso) return;
 
   el.areaProgresso.hidden = false;
   el.barraProgresso.style.width = `${percentual}%`;
@@ -155,9 +229,12 @@ function atualizarProgresso(valor, mensagem) {
 }
 
 function esconderProgresso() {
+  if (!el.areaProgresso) return;
+
   el.areaProgresso.hidden = true;
   el.barraProgresso.style.width = "0%";
   el.porcentagemProgresso.textContent = "0%";
+  el.textoProgresso.textContent = "";
 }
 
 function formatarTamanho(bytes) {
@@ -168,11 +245,39 @@ function formatarTamanho(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function mensagemErroGitHub(erro) {
+  if (erro.status === 401) {
+    return "Token inválido ou expirado. Reconecte ao GitHub.";
+  }
+
+  if (erro.status === 403 && erro.rateLimit) {
+    return "Limite de requisições do GitHub atingido. Aguarde um pouco.";
+  }
+
+  if (erro.status === 403) {
+    return "Sem permissão. Confira Contents: Read and write no token.";
+  }
+
+  if (erro.status === 404) {
+    return "Repositório, branch ou arquivo não encontrado.";
+  }
+
+  if (erro.status === 409 || erro.status === 422) {
+    return "Conflito no GitHub. Atualize os dados e tente novamente.";
+  }
+
+  if (erro.status === 429) {
+    return "Muitas requisições. Aguarde e tente novamente.";
+  }
+
+  return erro.message || "Ocorreu um erro inesperado.";
+}
+
 /* =========================================
    CONTROLE DE ALTERAÇÕES
 ========================================= */
 
-function temAlteracoes() {
+function temAlteracoesLocais() {
   if (arquivosAlterados.size > 0) return true;
 
   if (paginas.length !== paginasOriginais.length) return true;
@@ -186,29 +291,34 @@ function temAlteracoes() {
   });
 }
 
-function contarAlteracoes() {
-  const base = nome => nome.replace(/\.[^.]+$/, "");
-  const basesAtuais = new Set(paginas.map(p => base(p.arquivo)));
-
-  const removidas = paginasOriginais.filter(
-    p => !basesAtuais.has(base(p.arquivo))
-  ).length;
-
-  const total = arquivosAlterados.size + removidas;
-
-  if (total > 0) return total;
-
-  return temAlteracoes() ? 1 : 0;
+function temAlteracoes() {
+  return temAlteracoesLocais() ||
+    arquivosPendentesExclusao.size > 0;
 }
 
-function atualizarResumo() {
-  el.totalPaginas.textContent = paginas.length;
-  el.totalAlteracoes.textContent = contarAlteracoes();
+function contarAlteracoes() {
+  const nomesAtuais = new Set(paginas.map(p => p.arquivo));
 
-  const alteracoes = temAlteracoes();
+  const removidas = paginasOriginais.filter(
+    pagina => !nomesAtuais.has(pagina.arquivo)
+  );
 
-  el.publicar.disabled = publicando || !alteracoes;
-  el.descartar.disabled = publicando || !alteracoes;
+  const ordemOuNomesAlterados =
+    paginas.length !== paginasOriginais.length ||
+    paginas.some((pagina, indice) => {
+      const original = paginasOriginais[indice];
+
+      return !original ||
+        original.arquivo !== pagina.arquivo ||
+        original.nome !== pagina.nome;
+    });
+
+  return (
+    arquivosAlterados.size +
+    removidas.length +
+    arquivosPendentesExclusao.size +
+    (ordemOuNomesAlterados && !arquivosAlterados.size && !removidas.length ? 1 : 0)
+  );
 }
 
 /* =========================================
@@ -220,15 +330,23 @@ async function requisicaoGitHub(url, opcoes = {}) {
     throw new Error("Conecte-se ao GitHub primeiro.");
   }
 
-  const resposta = await fetch(url, {
-    ...opcoes,
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...(opcoes.headers || {})
-    }
-  });
+  let resposta;
+
+  try {
+    resposta = await fetch(url, {
+      ...opcoes,
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(opcoes.headers || {})
+      }
+    });
+  } catch {
+    throw new Error(
+      "Não foi possível conectar ao GitHub. Verifique sua internet."
+    );
+  }
 
   const dados = await resposta.json().catch(() => ({}));
 
@@ -238,6 +356,20 @@ async function requisicaoGitHub(url, opcoes = {}) {
     );
 
     erro.status = resposta.status;
+    erro.rateLimit =
+      resposta.status === 403 &&
+      resposta.headers.get("X-RateLimit-Remaining") === "0";
+
+    if (resposta.status === 401) {
+      token = "";
+
+      try {
+        sessionStorage.removeItem(STORAGE_TOKEN);
+      } catch {
+        // Armazenamento indisponível.
+      }
+    }
+
     throw erro;
   }
 
@@ -267,7 +399,7 @@ async function listarArquivosRemotos() {
 
   return dados.filter(item =>
     item.type === "file" &&
-    /^pagina-\d{2,}\.(png|webp|jpg)$/i.test(item.name)
+    /^pagina-\d{2,}\.(png|webp|jpg|jpeg)$/i.test(item.name)
   );
 }
 
@@ -284,7 +416,7 @@ function base64ParaTexto(base64) {
     caractere => caractere.charCodeAt(0)
   );
 
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
 function textoParaBase64(texto) {
@@ -292,7 +424,9 @@ function textoParaBase64(texto) {
   const partes = [];
 
   for (let i = 0; i < bytes.length; i += 0x8000) {
-    partes.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
+    partes.push(
+      String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    );
   }
 
   return btoa(partes.join(""));
@@ -315,19 +449,34 @@ async function carregarDados() {
     throw new Error("Não foi possível ler o cardapio.json.");
   }
 
-  const texto = base64ParaTexto(dados.content);
-  const lista = JSON.parse(texto);
+  let lista;
+
+  try {
+    lista = JSON.parse(base64ParaTexto(dados.content));
+  } catch {
+    throw new Error("O cardapio.json possui conteúdo inválido.");
+  }
 
   if (!Array.isArray(lista)) {
     throw new Error("O cardapio.json não possui um formato válido.");
   }
 
-  paginas = lista.map((item, indice) => {
+  const nomes = new Set();
+
+  const novaLista = lista.map((item, indice) => {
     const arquivo = String(item.arquivo || "").trim();
 
-    if (!/^pagina-\d{2,}\.(png|webp|jpg)$/i.test(arquivo)) {
-      throw new Error(`Nome de arquivo inválido na página ${indice + 1}.`);
+    if (!/^pagina-\d{2,}\.(png|webp|jpg|jpeg)$/i.test(arquivo)) {
+      throw new Error(
+        `Nome de arquivo inválido na página ${indice + 1}.`
+      );
     }
+
+    if (nomes.has(arquivo.toLowerCase())) {
+      throw new Error(`O arquivo ${arquivo} está repetido no cardápio.`);
+    }
+
+    nomes.add(arquivo.toLowerCase());
 
     return {
       nome: String(item.nome || `Cardápio - Página ${indice + 1}`),
@@ -336,7 +485,8 @@ async function carregarDados() {
     };
   });
 
-  paginasOriginais = paginas.map(p => ({ ...p }));
+  paginas = novaLista;
+  paginasOriginais = novaLista.map(p => ({ ...p }));
 }
 
 /* =========================================
@@ -357,7 +507,15 @@ function obterImagem(pagina) {
     return url;
   }
 
-  return `https://raw.githubusercontent.com/${CONFIG.dono}/${CONFIG.repositorio}/${CONFIG.branch}/${CONFIG.pasta}/${encodeURIComponent(pagina.arquivo)}${pagina.versao ? `?v=${encodeURIComponent(pagina.versao)}` : ""}`;
+  const versao = pagina.versao
+    ? `?v=${encodeURIComponent(pagina.versao)}`
+    : "";
+
+  return (
+    `https://raw.githubusercontent.com/` +
+    `${CONFIG.dono}/${CONFIG.repositorio}/${CONFIG.branch}/` +
+    `${CONFIG.pasta}/${encodeURIComponent(pagina.arquivo)}${versao}`
+  );
 }
 
 /* =========================================
@@ -368,7 +526,6 @@ function renderizarPaginas() {
   limparURLsTemporarias();
   el.arquivosPublicados.replaceChildren();
 
-  // Mantém os títulos padrão na ordem certa
   paginas.forEach((pagina, indice) => {
     if (/^Cardápio - Página \d+$/.test(pagina.nome)) {
       pagina.nome = `Cardápio - Página ${indice + 1}`;
@@ -402,9 +559,7 @@ function renderizarPaginas() {
     item.dataset.index = indice;
     item.draggable = true;
 
-    const foiAlterada = arquivosAlterados.has(pagina.arquivo);
-
-    if (foiAlterada) {
+    if (arquivosAlterados.has(pagina.arquivo)) {
       item.classList.add("alterada");
     }
 
@@ -427,10 +582,10 @@ function renderizarPaginas() {
 
     imagemArea.append(imagem, numero);
 
-    if (foiAlterada) {
+    if (arquivosAlterados.has(pagina.arquivo)) {
       const etiqueta = document.createElement("span");
       etiqueta.className = "etiqueta-alterada";
-      etiqueta.textContent = "SUBSTITUÍDA";
+      etiqueta.textContent = "ALTERADA";
       imagemArea.appendChild(etiqueta);
     }
 
@@ -453,7 +608,10 @@ function renderizarPaginas() {
     arrastar.className = "acao-pagina arrastar";
     arrastar.textContent = "↕ Mover";
     arrastar.title = "Arraste para mudar a posição";
-    arrastar.setAttribute("aria-label", `Mover ${pagina.nome}`);
+    arrastar.setAttribute(
+      "aria-label",
+      `Mover ${pagina.nome}`
+    );
 
     const substituir = document.createElement("button");
     substituir.type = "button";
@@ -482,10 +640,11 @@ function renderizarPaginas() {
 }
 
 /* =========================================
-   ARRASTAR E REORDENAR
+   REORDENAÇÃO DESKTOP
 ========================================= */
 
 let indiceArrastado = null;
+let destinoArraste = null;
 
 function moverPagina(origem, destino) {
   if (
@@ -497,25 +656,33 @@ function moverPagina(origem, destino) {
     origem >= paginas.length ||
     destino >= paginas.length
   ) {
-    return;
+    return false;
   }
 
   const [pagina] = paginas.splice(origem, 1);
   paginas.splice(destino, 0, pagina);
 
-  renderizarPaginas();
+  return true;
+}
+
+function limparDestaqueArraste() {
+  el.arquivosPublicados
+    .querySelectorAll(".pagina-item")
+    .forEach(item => {
+      item.classList.remove("em-arraste", "destino-arraste");
+    });
 }
 
 el.arquivosPublicados.addEventListener("dragstart", evento => {
   const item = evento.target.closest(".pagina-item");
 
-  if (!item || publicando) {
+  if (!item || operacaoEmAndamento) {
     evento.preventDefault();
     return;
   }
 
   indiceArrastado = Number(item.dataset.index);
-  arrasteEmAndamento = true;
+  destinoArraste = indiceArrastado;
 
   item.classList.add("em-arraste");
 
@@ -526,7 +693,7 @@ el.arquivosPublicados.addEventListener("dragstart", evento => {
 });
 
 el.arquivosPublicados.addEventListener("dragover", evento => {
-  if (!arrasteEmAndamento) return;
+  if (indiceArrastado === null) return;
 
   evento.preventDefault();
 
@@ -535,39 +702,46 @@ el.arquivosPublicados.addEventListener("dragover", evento => {
 
   const destino = Number(item.dataset.index);
 
-  document.querySelectorAll(".pagina-item").forEach(card => {
-    card.classList.remove("em-arraste");
-  });
+  limparDestaqueArraste();
+  item.classList.add("destino-arraste");
 
-  item.classList.add("em-arraste");
-
-  if (indiceArrastado !== null && destino !== indiceArrastado) {
-    moverPagina(indiceArrastado, destino);
-    indiceArrastado = destino;
-  }
+  destinoArraste = destino;
 });
 
 el.arquivosPublicados.addEventListener("drop", evento => {
-  if (!arrasteEmAndamento) return;
+  if (indiceArrastado === null) return;
+
   evento.preventDefault();
-  finalizarArraste();
+
+  const item = evento.target.closest(".pagina-item");
+
+  if (item) {
+    destinoArraste = Number(item.dataset.index);
+  }
+
+  finalizarArrasteDesktop();
 });
 
-el.arquivosPublicados.addEventListener("dragend", finalizarArraste);
+el.arquivosPublicados.addEventListener("dragend", () => {
+  finalizarArrasteDesktop();
+});
 
-function finalizarArraste() {
+function finalizarArrasteDesktop() {
+  if (indiceArrastado !== null && destinoArraste !== null) {
+    const mudou = moverPagina(indiceArrastado, destinoArraste);
+
+    if (mudou) renderizarPaginas();
+  }
+
   indiceArrastado = null;
-  arrasteEmAndamento = false;
+  destinoArraste = null;
 
-  document.querySelectorAll(".pagina-item").forEach(item => {
-    item.classList.remove("em-arraste");
-  });
-
+  limparDestaqueArraste();
   atualizarResumo();
 }
 
 /* =========================================
-   ARRASTAR NO CELULAR
+   REORDENAÇÃO MOBILE
 ========================================= */
 
 let toqueOrigem = null;
@@ -576,18 +750,18 @@ let toqueDestino = null;
 el.arquivosPublicados.addEventListener("pointerdown", evento => {
   const alca = evento.target.closest(".arrastar");
 
-  if (!alca || publicando || evento.pointerType === "mouse") return;
+  if (!alca || operacaoEmAndamento) return;
+  if (evento.pointerType === "mouse") return;
 
   const item = alca.closest(".pagina-item");
   if (!item) return;
 
   toqueOrigem = Number(item.dataset.index);
   toqueDestino = toqueOrigem;
-  arrasteEmAndamento = true;
 });
 
 document.addEventListener("pointermove", evento => {
-  if (toqueOrigem === null || !arrasteEmAndamento) return;
+  if (toqueOrigem === null) return;
 
   const elemento = document.elementFromPoint(
     evento.clientX,
@@ -595,152 +769,300 @@ document.addEventListener("pointermove", evento => {
   );
 
   const item = elemento?.closest(".pagina-item");
-
   if (!item) return;
 
   const destino = Number(item.dataset.index);
 
-  if (
-    Number.isInteger(destino) &&
-    destino !== toqueDestino &&
-    destino >= 0 &&
-    destino < paginas.length
-  ) {
-    moverPagina(toqueOrigem, destino);
-    toqueOrigem = destino;
-    toqueDestino = destino;
-  }
+  limparDestaqueArraste();
+  item.classList.add("destino-arraste");
+
+  toqueDestino = destino;
 });
 
 document.addEventListener("pointerup", () => {
   if (toqueOrigem === null) return;
 
+  const mudou = moverPagina(toqueOrigem, toqueDestino);
+
   toqueOrigem = null;
   toqueDestino = null;
-  arrasteEmAndamento = false;
 
+  if (mudou) renderizarPaginas();
+
+  limparDestaqueArraste();
   atualizarResumo();
 });
 
+document.addEventListener("pointercancel", () => {
+  toqueOrigem = null;
+  toqueDestino = null;
+  limparDestaqueArraste();
+});
+
 /* =========================================
-   COMPRIMIR IMAGENS
+   COMPRESSÃO DE IMAGENS
 ========================================= */
 
-const LARGURA_MAXIMA = 1400;
-const QUALIDADE = 0.85;
-const EXTENSOES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-
 function imagemValida(arquivo) {
-  return Boolean(EXTENSOES[arquivo.type]);
+  return Boolean(arquivo && EXTENSOES[arquivo.type]);
 }
 
 function gerarBlob(tela, tipo) {
-  return new Promise(resolve => tela.toBlob(resolve, tipo, QUALIDADE));
+  return new Promise((resolve, reject) => {
+    tela.toBlob(blob => {
+      if (!blob) {
+        reject(new Error("Não foi possível processar a imagem."));
+        return;
+      }
+
+      resolve(blob);
+    }, tipo, QUALIDADE);
+  });
 }
 
 async function comprimirImagem(arquivo) {
-  const imagem = await createImageBitmap(arquivo);
-  const escala = Math.min(1, LARGURA_MAXIMA / imagem.width);
-
-  const tela = document.createElement("canvas");
-  tela.width = Math.round(imagem.width * escala);
-  tela.height = Math.round(imagem.height * escala);
-
-  const contexto = tela.getContext("2d");
-  contexto.imageSmoothingQuality = "high";
-  contexto.drawImage(imagem, 0, 0, tela.width, tela.height);
-
-  let blob = await gerarBlob(tela, "image/webp");
-
-  // Alguns navegadores (Safari) não geram WebP: usa JPG com fundo branco
-  if (!blob || blob.type !== "image/webp") {
-    contexto.globalCompositeOperation = "destination-over";
-    contexto.fillStyle = "#fff";
-    contexto.fillRect(0, 0, tela.width, tela.height);
-    blob = await gerarBlob(tela, "image/jpeg");
+  if (!imagemValida(arquivo)) {
+    throw new Error("Formato de imagem não suportado.");
   }
 
-  imagem.close();
+  let imagem;
 
-  // Se não ficou menor, mantém o original
-  if (!blob || blob.size >= arquivo.size) return arquivo;
+  try {
+    imagem = await createImageBitmap(arquivo);
 
-  const base = arquivo.name.replace(/\.[^.]+$/, "");
+    const escala = Math.min(1, LARGURA_MAXIMA / imagem.width);
 
-  return new File([blob], `${base}.${EXTENSOES[blob.type]}`, { type: blob.type });
+    const tela = document.createElement("canvas");
+    tela.width = Math.max(1, Math.round(imagem.width * escala));
+    tela.height = Math.max(1, Math.round(imagem.height * escala));
+
+    const contexto = tela.getContext("2d");
+
+    if (!contexto) {
+      throw new Error("Não foi possível criar a área de processamento.");
+    }
+
+    contexto.imageSmoothingEnabled = true;
+    contexto.imageSmoothingQuality = "high";
+    contexto.drawImage(imagem, 0, 0, tela.width, tela.height);
+
+    let blob = await gerarBlob(tela, "image/webp");
+
+    if (blob.type !== "image/webp") {
+      contexto.globalCompositeOperation = "destination-over";
+      contexto.fillStyle = "#fff";
+      contexto.fillRect(0, 0, tela.width, tela.height);
+
+      blob = await gerarBlob(tela, "image/jpeg");
+    }
+
+    if (blob.size >= arquivo.size) {
+      return arquivo;
+    }
+
+    const base = arquivo.name.replace(/\.[^.]+$/, "");
+    const extensao = EXTENSOES[blob.type];
+
+    return new File(
+      [blob],
+      `${base}.${extensao}`,
+      { type: blob.type }
+    );
+
+  } finally {
+    if (imagem) imagem.close();
+  }
 }
 
-// Troca a imagem de uma página, ajustando a extensão do arquivo
+function gerarNomeUnico(extensao, arquivoAtual = null) {
+  const usados = new Set([
+    ...paginas.map(p => p.arquivo.toLowerCase()),
+    ...arquivosAlterados.keys().map
+      ? []
+      : []
+  ]);
+
+  if (arquivoAtual) usados.delete(arquivoAtual.toLowerCase());
+
+  for (const nome of arquivosRemotos.keys()) {
+    usados.add(nome.toLowerCase());
+  }
+
+  let numero = proximoNumeroArquivo();
+
+  while (true) {
+    const nome = `pagina-${String(numero).padStart(2, "0")}.${extensao}`;
+
+    if (!usados.has(nome.toLowerCase())) {
+      return nome;
+    }
+
+    numero++;
+  }
+}
+
+/*
+  Substitui o arquivo da página e mantém o nome antigo
+  fora da lista atual. A exclusão remota será feita
+  somente depois de atualizar cardapio.json.
+*/
 function definirImagem(pagina, arquivo) {
-  const anterior = arquivosAlterados.get(pagina.arquivo);
+  const nomeAntigo = pagina.arquivo;
+  const arquivoAnterior = arquivosAlterados.get(nomeAntigo);
 
-  arquivosAlterados.delete(pagina.arquivo);
-  imagensSelecionadas = imagensSelecionadas.filter(item => item !== anterior);
+  if (arquivoAnterior) {
+    arquivosAlterados.delete(nomeAntigo);
 
-  pagina.arquivo = pagina.arquivo.replace(/\.[^.]+$/, `.${EXTENSOES[arquivo.type]}`);
+    imagensSelecionadas = imagensSelecionadas.filter(
+      item => item !== arquivoAnterior
+    );
+  }
+
+  const extensao = EXTENSOES[arquivo.type];
+
+  const nomeBase = nomeAntigo.replace(/\.[^.]+$/, "");
+  const nomeMesmoFormato = `${nomeBase}.${extensao}`;
+
+  const conflito = paginas.some(
+    outra =>
+      outra !== pagina &&
+      outra.arquivo.toLowerCase() === nomeMesmoFormato.toLowerCase()
+  );
+
+  pagina.arquivo = conflito
+    ? gerarNomeUnico(extensao, nomeAntigo)
+    : nomeMesmoFormato;
+
+  pagina.versao = Date.now();
+
   arquivosAlterados.set(pagina.arquivo, arquivo);
 }
 
-async function otimizarPublicadas() {
-  if (publicando) return;
+/* =========================================
+   NÚMERO DE ARQUIVO
+========================================= */
 
-  const pendentes = paginas.filter(pagina =>
-    /\.png$/i.test(pagina.arquivo) && !arquivosAlterados.has(pagina.arquivo)
-  );
+function proximoNumeroArquivo() {
+  const numeros = [];
 
-  if (!pendentes.length) {
-    mostrarStatus(el.statusPublicacao, "Não há imagens para otimizar. Conecte-se primeiro, se ainda não conectou.", "aviso");
-    return;
-  }
+  const coletar = nome => {
+    const resultado = nome.match(/^pagina-(\d+)\.(?:png|webp|jpg|jpeg)$/i);
 
-  bloquearInterface(true);
-
-  let antes = 0;
-  let depois = 0;
-  let falhas = 0;
-
-  for (const [indice, pagina] of pendentes.entries()) {
-    mostrarStatus(el.statusPublicacao, `Otimizando ${indice + 1} de ${pendentes.length}...`, "aviso");
-
-    try {
-      const resposta = await fetch(obterImagem(pagina), { cache: "no-store" });
-      if (!resposta.ok) throw new Error(`Erro HTTP ${resposta.status}`);
-
-      const original = new File([await resposta.blob()], pagina.arquivo, { type: "image/png" });
-      const menor = await comprimirImagem(original);
-
-      if (menor === original) continue;
-
-      antes += original.size;
-      depois += menor.size;
-      definirImagem(pagina, menor);
-    } catch (erro) {
-      console.error(`Falha ao otimizar ${pagina.arquivo}:`, erro);
-      falhas++;
+    if (resultado) {
+      numeros.push(Number(resultado[1]));
     }
-  }
+  };
 
-  bloquearInterface(false);
-  renderizarPaginas();
+  arquivosRemotos.forEach((_, nome) => coletar(nome));
+  paginas.forEach(pagina => coletar(pagina.arquivo));
 
-  if (antes === 0) {
+  arquivosAlterados.forEach((_, nome) => coletar(nome));
+
+  return (numeros.length ? Math.max(...numeros) : 0) + 1;
+}
+
+/* =========================================
+   OTIMIZAR IMAGENS PUBLICADAS
+========================================= */
+
+async function otimizarPublicadas() {
+  if (operacaoEmAndamento) return;
+
+  if (!token) {
     mostrarStatus(
       el.statusPublicacao,
-      falhas
-        ? `Não foi possível otimizar ${falhas} imagem(ns).`
-        : "As imagens publicadas já estão otimizadas.",
-      falhas ? "erro" : "sucesso"
+      "Conecte-se ao GitHub antes de otimizar as imagens.",
+      "aviso"
     );
     return;
   }
 
-  mostrarStatus(
-    el.statusPublicacao,
-    `De ${formatarTamanho(antes)} para ${formatarTamanho(depois)}. ` +
-      (falhas ? `${falhas} falharam. ` : "") +
-      "Confira as imagens e clique em publicar.",
-    falhas ? "aviso" : "sucesso"
+  const pendentes = paginas.filter(pagina =>
+    /\.png$/i.test(pagina.arquivo) &&
+    !arquivosAlterados.has(pagina.arquivo)
   );
+
+  if (!pendentes.length) {
+    mostrarStatus(
+      el.statusPublicacao,
+      "Não há imagens PNG publicadas para otimizar.",
+      "aviso"
+    );
+    return;
+  }
+
+  if (!iniciarOperacao("otimizacao")) return;
+
+  let antes = 0;
+  let depois = 0;
+  let falhas = 0;
+  let otimizadas = 0;
+
+  try {
+    for (const [indice, pagina] of pendentes.entries()) {
+      mostrarStatus(
+        el.statusPublicacao,
+        `Otimizando ${indice + 1} de ${pendentes.length}...`,
+        "aviso"
+      );
+
+      try {
+        const resposta = await fetch(obterImagem(pagina), {
+          cache: "no-store"
+        });
+
+        if (!resposta.ok) {
+          throw new Error(`Erro HTTP ${resposta.status}`);
+        }
+
+        const original = new File(
+          [await resposta.blob()],
+          pagina.arquivo,
+          { type: "image/png" }
+        );
+
+        const menor = await comprimirImagem(original);
+
+        if (menor === original) continue;
+
+        antes += original.size;
+        depois += menor.size;
+        otimizadas++;
+
+        definirImagem(pagina, menor);
+
+      } catch (erro) {
+        console.error(`Falha ao otimizar ${pagina.arquivo}:`, erro);
+        falhas++;
+      }
+    }
+
+    renderizarPaginas();
+
+    if (!otimizadas) {
+      mostrarStatus(
+        el.statusPublicacao,
+        falhas
+          ? `Não foi possível otimizar ${falhas} imagem(ns).`
+          : "As imagens já estão otimizadas ou não ficaram menores.",
+        falhas ? "erro" : "sucesso"
+      );
+
+      return;
+    }
+
+    mostrarStatus(
+      el.statusPublicacao,
+      `Otimização concluída: ${formatarTamanho(antes)} para ${formatarTamanho(depois)}. ` +
+      `${falhas ? `${falhas} imagem(ns) não puderam ser processadas. ` : ""}` +
+      "Clique em publicar para enviar as alterações.",
+      falhas ? "aviso" : "sucesso"
+    );
+
+  } finally {
+    finalizarOperacao();
+    atualizarResumo();
+  }
 }
 
 $("otimizar").addEventListener("click", otimizarPublicadas);
@@ -750,12 +1072,13 @@ $("otimizar").addEventListener("click", otimizarPublicadas);
 ========================================= */
 
 function selecionarSubstituicao(indice) {
-  if (publicando) return;
+  if (operacaoEmAndamento) return;
 
   const pagina = paginas[indice];
   if (!pagina) return;
 
   const seletor = document.createElement("input");
+
   seletor.type = "file";
   seletor.accept = "image/png,image/jpeg,image/webp";
 
@@ -773,7 +1096,7 @@ function selecionarSubstituicao(indice) {
       return;
     }
 
-    if (arquivo.size > 100 * 1024 * 1024) {
+    if (arquivo.size > TAMANHO_MAXIMO) {
       mostrarStatus(
         el.statusPublicacao,
         "A imagem ultrapassa o limite de 100 MB.",
@@ -783,20 +1106,28 @@ function selecionarSubstituicao(indice) {
     }
 
     try {
-      definirImagem(pagina, await comprimirImagem(arquivo));
+      const comprimida = await comprimirImagem(arquivo);
+
+      definirImagem(pagina, comprimida);
+
+      mostrarStatus(
+        el.statusPublicacao,
+        `${pagina.arquivo} será substituída. Publique para confirmar.`,
+        "sucesso"
+      );
+
+      renderizarPaginas();
+      renderizarSelecionadas();
+
     } catch (erro) {
       console.error(erro);
-      mostrarStatus(el.statusPublicacao, "Não foi possível ler essa imagem.", "erro");
-      return;
+
+      mostrarStatus(
+        el.statusPublicacao,
+        `Não foi possível processar a imagem: ${erro.message}`,
+        "erro"
+      );
     }
-
-    mostrarStatus(
-      el.statusPublicacao,
-      `${pagina.arquivo} será substituída. As outras páginas serão mantidas.`,
-      "sucesso"
-    );
-
-    renderizarPaginas();
   });
 
   seletor.click();
@@ -807,14 +1138,14 @@ function selecionarSubstituicao(indice) {
 ========================================= */
 
 function excluirPagina(indice) {
-  if (publicando) return;
+  if (operacaoEmAndamento) return;
 
   const pagina = paginas[indice];
   if (!pagina) return;
 
   const confirmar = confirm(
     `Deseja remover "${pagina.nome}" do cardápio?\n\n` +
-    "A exclusão só será efetivada no GitHub depois de publicar as alterações."
+    "A exclusão será efetivada no GitHub depois de publicar as alterações."
   );
 
   if (!confirmar) return;
@@ -845,26 +1176,12 @@ function excluirPagina(indice) {
    ADICIONAR NOVAS PÁGINAS
 ========================================= */
 
-function proximoNumeroArquivo() {
-  const numeros = [];
-
-  arquivosRemotos.forEach((arquivo, nome) => {
-    const resultado = nome.match(/^pagina-(\d+)\.(?:png|webp|jpg)$/i);
-    if (resultado) numeros.push(Number(resultado[1]));
-  });
-
-  paginas.forEach(pagina => {
-    const resultado = pagina.arquivo.match(/^pagina-(\d+)\.(?:png|webp|jpg)$/i);
-    if (resultado) numeros.push(Number(resultado[1]));
-  });
-
-  return (numeros.length ? Math.max(...numeros) : 0) + 1;
-}
-
 el.imagens.addEventListener("change", async () => {
-  if (publicando) return;
+  if (operacaoEmAndamento) return;
 
   const arquivos = Array.from(el.imagens.files || []);
+
+  if (!arquivos.length) return;
 
   const invalidos = arquivos.filter(arquivo => !imagemValida(arquivo));
 
@@ -879,32 +1196,60 @@ el.imagens.addEventListener("change", async () => {
     return;
   }
 
-  if (!arquivos.length) return;
+  const muitoGrandes = arquivos.filter(
+    arquivo => arquivo.size > TAMANHO_MAXIMO
+  );
 
-  let numero = proximoNumeroArquivo();
+  if (muitoGrandes.length) {
+    mostrarStatus(
+      el.statusPublicacao,
+      `Arquivo acima de 100 MB: ${muitoGrandes[0].name}.`,
+      "erro"
+    );
 
-  bloquearInterface(true);
-  mostrarStatus(el.statusPublicacao, "Comprimindo imagens...", "aviso");
-
-  let comprimidas;
-
-  try {
-    comprimidas = [];
-
-    for (const arquivo of arquivos) {
-      comprimidas.push(await comprimirImagem(arquivo));
-    }
-  } catch (erro) {
-    console.error(erro);
-    mostrarStatus(el.statusPublicacao, "Não foi possível ler uma das imagens.", "erro");
     el.imagens.value = "";
     return;
+  }
+
+  if (!iniciarOperacao("compressao")) return;
+
+  const comprimidas = [];
+
+  try {
+    mostrarStatus(
+      el.statusPublicacao,
+      "Comprimindo imagens...",
+      "aviso"
+    );
+
+    for (const [indice, arquivo] of arquivos.entries()) {
+      mostrarStatus(
+        el.statusPublicacao,
+        `Processando imagem ${indice + 1} de ${arquivos.length}...`,
+        "aviso"
+      );
+
+      comprimidas.push(await comprimirImagem(arquivo));
+    }
+
+  } catch (erro) {
+    console.error(erro);
+
+    mostrarStatus(
+      el.statusPublicacao,
+      `Não foi possível processar as imagens: ${erro.message}`,
+      "erro"
+    );
+
+    el.imagens.value = "";
+    return;
+
   } finally {
-    bloquearInterface(false);
+    finalizarOperacao();
   }
 
   comprimidas.forEach(arquivo => {
-    if (arquivo.size > 100 * 1024 * 1024) {
+    if (arquivo.size > TAMANHO_MAXIMO) {
       mostrarStatus(
         el.statusPublicacao,
         `${arquivo.name} ultrapassa o limite de 100 MB.`,
@@ -913,7 +1258,8 @@ el.imagens.addEventListener("change", async () => {
       return;
     }
 
-    const nome = `pagina-${String(numero).padStart(2, "0")}.${EXTENSOES[arquivo.type]}`;
+    const extensao = EXTENSOES[arquivo.type];
+    const nome = gerarNomeUnico(extensao);
 
     paginas.push({
       nome: `Cardápio - Página ${paginas.length + 1}`,
@@ -922,14 +1268,13 @@ el.imagens.addEventListener("change", async () => {
 
     arquivosAlterados.set(nome, arquivo);
     imagensSelecionadas.push(arquivo);
-
-    numero++;
   });
 
   el.imagens.value = "";
 
   renderizarPaginas();
   renderizarSelecionadas();
+  atualizarResumo();
 
   mostrarStatus(
     el.statusPublicacao,
@@ -967,16 +1312,14 @@ function renderizarSelecionadas() {
     remover.textContent = "Remover";
 
     remover.addEventListener("click", () => {
+      if (operacaoEmAndamento) return;
+
       const pagina = paginas.find(p =>
         arquivosAlterados.get(p.arquivo) === arquivo
       );
 
       if (pagina) {
-        const posicao = paginas.indexOf(pagina);
-
-        if (posicao !== -1) {
-          excluirPagina(posicao);
-        }
+        excluirPagina(paginas.indexOf(pagina));
       }
     });
 
@@ -1065,7 +1408,7 @@ async function excluirArquivoRemoto(nome) {
 ========================================= */
 
 async function publicarCardapio() {
-  if (publicando) return;
+  if (operacaoEmAndamento) return;
 
   if (!temAlteracoes()) {
     mostrarStatus(
@@ -1076,95 +1419,156 @@ async function publicarCardapio() {
     return;
   }
 
-  bloquearInterface(true);
+  if (!iniciarOperacao("publicacao")) return;
+
+  let jsonPublicado = false;
 
   try {
     await garantirConexao();
 
     const nomesAtuais = new Set(paginas.map(p => p.arquivo));
 
-    const removidas = paginasOriginais.filter(
-      pagina => !nomesAtuais.has(pagina.arquivo)
-    );
+    const removidas = paginasOriginais
+      .filter(pagina => !nomesAtuais.has(pagina.arquivo))
+      .map(pagina => pagina.arquivo);
 
-    const totalOperacoes = arquivosAlterados.size + 1 + removidas.length;
+    const arquivosParaRemover = new Set([
+      ...removidas,
+      ...arquivosPendentesExclusao
+    ]);
+
+    /*
+      Só enviar arquivos locais que ainda estejam
+      sendo utilizados por alguma página atual.
+    */
+    const arquivosParaEnviar = [...arquivosAlterados.entries()]
+      .filter(([nome]) => nomesAtuais.has(nome));
+
+    const precisaAtualizarJSON = temAlteracoesLocais();
+
+    const totalOperacoes =
+      arquivosParaEnviar.length +
+      (precisaAtualizarJSON ? 1 : 0) +
+      arquivosParaRemover.size;
+
     let operacao = 0;
 
-    for (const [nome, arquivo] of arquivosAlterados.entries()) {
+    if (totalOperacoes === 0) {
+      mostrarStatus(
+        el.statusPublicacao,
+        "Não existem operações pendentes.",
+        "aviso"
+      );
+      return;
+    }
+
+    /*
+      ETAPA 1: enviar imagens novas ou substituídas.
+      O JSON ainda não foi alterado neste momento.
+    */
+    for (const [nome, arquivo] of arquivosParaEnviar) {
       operacao++;
 
       atualizarProgresso(
-        Math.round((operacao / totalOperacoes) * 85),
-        `Enviando ${nome}...`
+        Math.round((operacao / totalOperacoes) * 95),
+        `Enviando imagem ${nome}...`
       );
 
       const base64 = await arquivoParaBase64(arquivo);
 
-      const existente = await consultarCaminho(
-        `${CONFIG.pasta}/${nome}`
-      );
+      const caminho = `${CONFIG.pasta}/${nome}`;
+      const existente = await consultarCaminho(caminho);
 
       await salvarCaminho(
-        `${CONFIG.pasta}/${nome}`,
+        caminho,
         base64,
         `Atualizando imagem ${nome}`,
         existente?.sha || null
       );
     }
 
-    operacao++;
-
-    atualizarProgresso(
-      Math.round((operacao / totalOperacoes) * 85),
-      "Atualizando a ordem do cardápio..."
-    );
-
-    // Nova versão nas imagens enviadas, para o cliente não ver a foto antiga
-    const versao = Date.now();
-
-    paginas.forEach(pagina => {
-      if (arquivosAlterados.has(pagina.arquivo)) {
-        pagina.versao = versao;
-      }
-    });
-
-    const novoJSON = JSON.stringify(paginas, null, 2);
-
-    const dadosJSON = await consultarCaminho(CONFIG.arquivoCardapio);
-
-    await salvarCaminho(
-      CONFIG.arquivoCardapio,
-      textoParaBase64(novoJSON),
-      "Atualizando organização do cardápio",
-      dadosJSON?.sha || null
-    );
-
-    const falhasExclusao = [];
-
-    for (const pagina of removidas) {
+    /*
+      ETAPA 2: atualizar cardapio.json.
+      Só depois desta etapa os arquivos antigos
+      poderão ser excluídos.
+    */
+    if (precisaAtualizarJSON) {
       operacao++;
 
       atualizarProgresso(
-        Math.round((operacao / totalOperacoes) * 85),
-        `Removendo ${pagina.arquivo}...`
+        Math.round((operacao / totalOperacoes) * 95),
+        "Atualizando a ordem e os dados do cardápio..."
+      );
+
+      const versao = Date.now();
+
+      paginas.forEach(pagina => {
+        if (arquivosAlterados.has(pagina.arquivo)) {
+          pagina.versao = versao;
+        }
+      });
+
+      const novoJSON = JSON.stringify(paginas, null, 2);
+      const dadosJSON = await consultarCaminho(CONFIG.arquivoCardapio);
+
+      await salvarCaminho(
+        CONFIG.arquivoCardapio,
+        textoParaBase64(novoJSON),
+        "Atualizando organização do cardápio",
+        dadosJSON?.sha || null
+      );
+
+      jsonPublicado = true;
+
+      /*
+        A versão publicada passa a ser a nova base.
+        Mesmo se uma exclusão falhar, não repetimos
+        o envio das imagens nem a atualização do JSON.
+      */
+      paginasOriginais = paginas.map(p => ({ ...p }));
+
+      arquivosAlterados.clear();
+      imagensSelecionadas = [];
+
+      removidas.forEach(nome => arquivosPendentesExclusao.add(nome));
+    }
+
+    /*
+      ETAPA 3: excluir arquivos que já não são
+      referenciados pelo JSON publicado.
+    */
+    const falhasExclusao = [];
+
+    for (const nome of arquivosParaRemover) {
+      operacao++;
+
+      atualizarProgresso(
+        Math.round((operacao / totalOperacoes) * 95),
+        `Removendo imagem antiga ${nome}...`
       );
 
       try {
-        await excluirArquivoRemoto(pagina.arquivo);
+        await excluirArquivoRemoto(nome);
+        arquivosPendentesExclusao.delete(nome);
+
       } catch (erro) {
-        console.error(`Falha ao remover ${pagina.arquivo}:`, erro);
-        falhasExclusao.push(pagina.arquivo);
+        console.error(`Falha ao remover ${nome}:`, erro);
+        arquivosPendentesExclusao.add(nome);
+        falhasExclusao.push(nome);
       }
     }
 
     atualizarProgresso(100, "Publicação concluída!");
 
-    paginasOriginais = paginas.map(p => ({ ...p }));
-
-    arquivosAlterados.clear();
-    imagensSelecionadas = [];
-
-    await carregarListaRemota();
+    /*
+      Se o JSON já foi publicado, não desfazemos
+      as alterações locais por falha na listagem remota.
+    */
+    try {
+      await carregarListaRemota();
+    } catch (erro) {
+      console.warn("Não foi possível atualizar a lista remota:", erro);
+    }
 
     renderizarPaginas();
     renderizarSelecionadas();
@@ -1173,45 +1577,37 @@ async function publicarCardapio() {
     if (falhasExclusao.length) {
       mostrarStatus(
         el.statusPublicacao,
-        `Cardápio atualizado, mas não foi possível excluir: ${falhasExclusao.join(", ")}. Você pode tentar novamente.`,
+        `Cardápio atualizado. Não foi possível excluir: ${falhasExclusao.join(", ")}. Tente publicar novamente para repetir a limpeza.`,
         "aviso"
       );
+
     } else {
       mostrarStatus(
         el.statusPublicacao,
-        "Cardápio publicado com sucesso! Somente as imagens necessárias foram alteradas.",
+        "Cardápio publicado com sucesso! As alterações foram enviadas ao GitHub.",
         "sucesso"
       );
     }
 
-    setTimeout(esconderProgresso, 2200);
+    setTimeout(esconderProgresso, 2500);
 
   } catch (erro) {
     console.error("Erro na publicação:", erro);
 
-    let mensagem = erro.message;
-
-    if (erro.status === 401) {
-      mensagem = "Token inválido ou expirado.";
-    } else if (erro.status === 403) {
-      mensagem = "Sem permissão. Confira Contents: Read and write no token.";
-    } else if (erro.status === 404) {
-      mensagem = "Repositório ou caminho não encontrado. Confira o acesso ao repositório.";
-    } else if (erro.status === 409 || erro.status === 422) {
-      mensagem = "Conflito no GitHub. Atualize os dados e tente novamente.";
-    }
+    const detalhe = mensagemErroGitHub(erro);
 
     mostrarStatus(
       el.statusPublicacao,
-      `Erro na publicação: ${mensagem}`,
+      jsonPublicado
+        ? `O cardápio já foi atualizado, mas houve uma falha na etapa final: ${detalhe}`
+        : `Erro na publicação: ${detalhe}`,
       "erro"
     );
 
     esconderProgresso();
 
   } finally {
-    publicando = false;
-    bloquearInterface(false);
+    finalizarOperacao();
     atualizarResumo();
   }
 }
@@ -1223,7 +1619,7 @@ el.publicar.addEventListener("click", publicarCardapio);
 ========================================= */
 
 function descartarAlteracoes() {
-  if (publicando || !temAlteracoes()) return;
+  if (operacaoEmAndamento || !temAlteracoesLocais()) return;
 
   const confirmar = confirm(
     "Deseja descartar todas as alterações ainda não publicadas?"
@@ -1273,7 +1669,8 @@ function atualizarPreviewNotificacao() {
   if (!el.previewNotificacaoTitulo) return;
 
   el.previewNotificacaoTitulo.textContent =
-    el.notificacaoTitulo.value.trim() || "Título da notificação";
+    el.notificacaoTitulo.value.trim() ||
+    "Título da notificação";
 
   el.previewNotificacaoMensagem.textContent =
     el.notificacaoMensagem.value.trim() ||
@@ -1345,8 +1742,13 @@ async function carregarNotificacaoAdmin() {
       throw new Error("Não foi possível ler notificacao.json.");
     }
 
-    const texto = base64ParaTexto(dados.content);
-    const notificacao = JSON.parse(texto);
+    let notificacao;
+
+    try {
+      notificacao = JSON.parse(base64ParaTexto(dados.content));
+    } catch {
+      throw new Error("O notificacao.json possui conteúdo inválido.");
+    }
 
     notificacaoOriginal = {
       sha: dados.sha,
@@ -1373,7 +1775,7 @@ async function carregarNotificacaoAdmin() {
 
     mostrarStatus(
       el.statusNotificacao,
-      `Erro ao carregar notificação: ${erro.message}`,
+      `Erro ao carregar notificação: ${mensagemErroGitHub(erro)}`,
       "erro"
     );
 
@@ -1387,7 +1789,7 @@ async function carregarNotificacaoAdmin() {
 ========================================= */
 
 async function salvarNotificacaoAdmin() {
-  if (salvandoNotificacao || publicando) return;
+  if (operacaoEmAndamento) return;
 
   const titulo = el.notificacaoTitulo.value.trim();
   const mensagem = el.notificacaoMensagem.value.trim();
@@ -1399,6 +1801,7 @@ async function salvarNotificacaoAdmin() {
       "Digite o título da notificação.",
       "erro"
     );
+
     el.notificacaoTitulo.focus();
     return;
   }
@@ -1409,7 +1812,17 @@ async function salvarNotificacaoAdmin() {
       "Digite a mensagem da notificação.",
       "erro"
     );
+
     el.notificacaoMensagem.focus();
+    return;
+  }
+
+  if (titulo.length > 150 || mensagem.length > 1000) {
+    mostrarStatus(
+      el.statusNotificacao,
+      "O título ou a mensagem ultrapassou o limite permitido.",
+      "erro"
+    );
     return;
   }
 
@@ -1422,9 +1835,23 @@ async function salvarNotificacaoAdmin() {
     return;
   }
 
-  salvandoNotificacao = true;
-  el.salvarNotificacao.disabled = true;
-  el.removerNotificacao.disabled = true;
+  if (validade) {
+    const data = new Date(`${validade}T00:00:00`);
+
+    if (
+      Number.isNaN(data.getTime()) ||
+      data.toISOString().slice(0, 10) !== validade
+    ) {
+      mostrarStatus(
+        el.statusNotificacao,
+        "Informe uma data de validade existente.",
+        "erro"
+      );
+      return;
+    }
+  }
+
+  if (!iniciarOperacao("notificacao")) return;
 
   try {
     await garantirConexao();
@@ -1446,21 +1873,15 @@ async function salvarNotificacaoAdmin() {
       CONFIG.arquivoNotificacao
     );
 
-    await salvarCaminho(
+    const resultado = await salvarCaminho(
       CONFIG.arquivoNotificacao,
-      textoParaBase64(
-        JSON.stringify(notificacao, null, 2)
-      ),
+      textoParaBase64(JSON.stringify(notificacao, null, 2)),
       "Atualizando notificação do cardápio",
       existente?.sha || null
     );
 
-    const atualizado = await consultarCaminho(
-      CONFIG.arquivoNotificacao
-    );
-
     notificacaoOriginal = {
-      sha: atualizado?.sha || null,
+      sha: resultado.content?.sha || null,
       dados: notificacao
     };
 
@@ -1477,14 +1898,12 @@ async function salvarNotificacaoAdmin() {
 
     mostrarStatus(
       el.statusNotificacao,
-      `Não foi possível salvar: ${erro.message}`,
+      `Não foi possível salvar: ${mensagemErroGitHub(erro)}`,
       "erro"
     );
 
   } finally {
-    salvandoNotificacao = false;
-    el.salvarNotificacao.disabled = publicando;
-    el.removerNotificacao.disabled = publicando;
+    finalizarOperacao();
   }
 }
 
@@ -1498,7 +1917,7 @@ el.salvarNotificacao.addEventListener(
 ========================================= */
 
 async function removerNotificacaoAdmin() {
-  if (salvandoNotificacao || publicando) return;
+  if (operacaoEmAndamento) return;
 
   const confirmar = confirm(
     "Deseja remover definitivamente a notificação publicada?\n\n" +
@@ -1507,9 +1926,7 @@ async function removerNotificacaoAdmin() {
 
   if (!confirmar) return;
 
-  salvandoNotificacao = true;
-  el.salvarNotificacao.disabled = true;
-  el.removerNotificacao.disabled = true;
+  if (!iniciarOperacao("notificacao")) return;
 
   try {
     await garantirConexao();
@@ -1555,14 +1972,12 @@ async function removerNotificacaoAdmin() {
 
     mostrarStatus(
       el.statusNotificacao,
-      `Não foi possível remover: ${erro.message}`,
+      `Não foi possível remover: ${mensagemErroGitHub(erro)}`,
       "erro"
     );
 
   } finally {
-    salvandoNotificacao = false;
-    el.salvarNotificacao.disabled = publicando;
-    el.removerNotificacao.disabled = publicando;
+    finalizarOperacao();
   }
 }
 
@@ -1607,12 +2022,15 @@ async function carregarManutencaoAdmin() {
       throw new Error("Não foi possível ler manutencao.json.");
     }
 
-    const configuracao = JSON.parse(
-      base64ParaTexto(dados.content)
-    );
+    let configuracao;
 
-    el.manutencaoAtiva.checked =
-      configuracao.ativo === true;
+    try {
+      configuracao = JSON.parse(base64ParaTexto(dados.content));
+    } catch {
+      throw new Error("O manutencao.json possui conteúdo inválido.");
+    }
+
+    el.manutencaoAtiva.checked = configuracao.ativo === true;
 
     mostrarStatus(
       el.statusManutencao,
@@ -1627,7 +2045,7 @@ async function carregarManutencaoAdmin() {
 
     mostrarStatus(
       el.statusManutencao,
-      `Erro ao consultar manutenção: ${erro.message}`,
+      `Erro ao consultar manutenção: ${mensagemErroGitHub(erro)}`,
       "erro"
     );
 
@@ -1641,11 +2059,9 @@ async function carregarManutencaoAdmin() {
 ========================================= */
 
 async function salvarManutencaoAdmin() {
-  if (salvandoManutencao || publicando || salvandoNotificacao) return;
+  if (operacaoEmAndamento) return;
 
-  salvandoManutencao = true;
-  el.salvarManutencao.disabled = true;
-  el.manutencaoAtiva.disabled = true;
+  if (!iniciarOperacao("manutencao")) return;
 
   try {
     await garantirConexao();
@@ -1666,9 +2082,7 @@ async function salvarManutencaoAdmin() {
 
     await salvarCaminho(
       CONFIG.arquivoManutencao,
-      textoParaBase64(
-        JSON.stringify(configuracao, null, 2)
-      ),
+      textoParaBase64(JSON.stringify(configuracao, null, 2)),
       configuracao.ativo
         ? "Ativando modo de manutenção"
         : "Desativando modo de manutenção",
@@ -1678,7 +2092,7 @@ async function salvarManutencaoAdmin() {
     mostrarStatus(
       el.statusManutencao,
       configuracao.ativo
-        ? "Modo de manutenção ativado com sucesso! O site público exibirá a página de manutenção."
+        ? "Modo de manutenção ativado com sucesso!"
         : "Modo de manutenção desativado. O cardápio estará disponível novamente.",
       "sucesso"
     );
@@ -1688,14 +2102,12 @@ async function salvarManutencaoAdmin() {
 
     mostrarStatus(
       el.statusManutencao,
-      `Não foi possível salvar: ${erro.message}`,
+      `Não foi possível salvar: ${mensagemErroGitHub(erro)}`,
       "erro"
     );
 
   } finally {
-    salvandoManutencao = false;
-    el.salvarManutencao.disabled = publicando;
-    el.manutencaoAtiva.disabled = publicando;
+    finalizarOperacao();
   }
 }
 
@@ -1709,11 +2121,13 @@ el.salvarManutencao.addEventListener(
 ========================================= */
 
 async function carregarPainel() {
+  if (operacaoEmAndamento) return;
+
   if (!token) {
     throw new Error("Conecte-se ao GitHub primeiro.");
   }
 
-  if (temAlteracoes()) {
+  if (temAlteracoesLocais()) {
     const confirmar = confirm(
       "Existem alterações ainda não publicadas.\n\n" +
       "Atualizar agora descartará essas alterações e carregará a versão do GitHub.\n\n" +
@@ -1723,8 +2137,7 @@ async function carregarPainel() {
     if (!confirmar) return;
   }
 
-  carregando = true;
-  el.atualizarLista.disabled = true;
+  if (!iniciarOperacao("carregamento")) return;
 
   try {
     mostrarStatus(
@@ -1735,11 +2148,12 @@ async function carregarPainel() {
 
     await carregarDados();
     await carregarListaRemota();
-    await carregarNotificacaoAdmin();
-    await carregarManutencaoAdmin();
 
     arquivosAlterados.clear();
     imagensSelecionadas = [];
+
+    await carregarNotificacaoAdmin();
+    await carregarManutencaoAdmin();
 
     renderizarPaginas();
     renderizarSelecionadas();
@@ -1752,8 +2166,7 @@ async function carregarPainel() {
     );
 
   } finally {
-    carregando = false;
-    el.atualizarLista.disabled = publicando;
+    finalizarOperacao();
   }
 }
 
@@ -1763,7 +2176,7 @@ el.atualizarLista.addEventListener("click", async () => {
   } catch (erro) {
     mostrarStatus(
       el.statusPublicacao,
-      `Erro ao atualizar: ${erro.message}`,
+      `Erro ao atualizar: ${mensagemErroGitHub(erro)}`,
       "erro"
     );
   }
@@ -1790,10 +2203,9 @@ async function garantirConexao() {
     );
   }
 
-  token =
-    el.token.value.trim() ||
-    sessionStorage.getItem(STORAGE_TOKEN) ||
-    "";
+  const tokenDigitado = el.token.value.trim();
+
+  token = tokenDigitado || sessionStorage.getItem(STORAGE_TOKEN) || "";
 
   if (!token) {
     throw new Error("Cole seu token do GitHub.");
@@ -1807,7 +2219,13 @@ async function garantirConexao() {
 
   await testarConexao();
 
-  sessionStorage.setItem(STORAGE_TOKEN, token);
+  try {
+    sessionStorage.setItem(STORAGE_TOKEN, token);
+  } catch {
+    throw new Error(
+      "O navegador não permitiu salvar o token nesta sessão. Verifique as configurações de privacidade."
+    );
+  }
 
   mostrarStatus(
     el.statusConexao,
@@ -1822,6 +2240,10 @@ async function garantirConexao() {
 
 el.formToken.addEventListener("submit", async evento => {
   evento.preventDefault();
+
+  if (operacaoEmAndamento) return;
+
+  if (!iniciarOperacao("carregamento")) return;
 
   try {
     await garantirConexao();
@@ -1844,9 +2266,12 @@ el.formToken.addEventListener("submit", async evento => {
   } catch (erro) {
     mostrarStatus(
       el.statusConexao,
-      `Erro de conexão: ${erro.message}`,
+      `Erro de conexão: ${mensagemErroGitHub(erro)}`,
       "erro"
     );
+
+  } finally {
+    finalizarOperacao();
   }
 });
 
@@ -1866,15 +2291,9 @@ el.mostrarToken.addEventListener("click", () => {
 ========================================= */
 
 el.sair.addEventListener("click", () => {
-  if (
-    publicando ||
-    salvandoNotificacao ||
-    salvandoManutencao
-  ) {
-    return;
-  }
+  if (operacaoEmAndamento) return;
 
-  if (temAlteracoes()) {
+  if (temAlteracoesLocais()) {
     const confirmar = confirm(
       "Você tem alterações não publicadas. Deseja realmente desconectar?"
     );
@@ -1882,15 +2301,22 @@ el.sair.addEventListener("click", () => {
     if (!confirmar) return;
   }
 
-  sessionStorage.removeItem(STORAGE_TOKEN);
+  try {
+    sessionStorage.removeItem(STORAGE_TOKEN);
+  } catch {
+    // O navegador pode bloquear o armazenamento.
+  }
 
   token = "";
+
   paginas = [];
   paginasOriginais = [];
 
   arquivosAlterados.clear();
   imagensSelecionadas = [];
   arquivosRemotos.clear();
+
+  arquivosPendentesExclusao.clear();
 
   notificacaoOriginal = null;
 
@@ -1942,6 +2368,8 @@ if (token) {
   el.token.value = token;
 
   (async () => {
+    if (!iniciarOperacao("carregamento")) return;
+
     try {
       await garantirConexao();
 
@@ -1963,9 +2391,12 @@ if (token) {
     } catch (erro) {
       mostrarStatus(
         el.statusConexao,
-        `Reconecte ao GitHub: ${erro.message}`,
+        `Reconecte ao GitHub: ${mensagemErroGitHub(erro)}`,
         "aviso"
       );
+
+    } finally {
+      finalizarOperacao();
     }
   })();
 }
