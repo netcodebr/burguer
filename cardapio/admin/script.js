@@ -1,3 +1,4 @@
+
 "use strict";
 
 /* =========================================
@@ -52,8 +53,10 @@ const el = {
   notificacaoTitulo: $("notificacaoTitulo"),
   notificacaoMensagem: $("notificacaoMensagem"),
   notificacaoValidade: $("notificacaoValidade"),
+
   previewNotificacaoTitulo: $("previewNotificacaoTitulo"),
   previewNotificacaoMensagem: $("previewNotificacaoMensagem"),
+
   salvarNotificacao: $("salvarNotificacao"),
   removerNotificacao: $("removerNotificacao"),
   statusNotificacao: $("statusNotificacao")
@@ -122,7 +125,6 @@ function bloquearInterface(valor) {
   el.publicar.disabled = valor || !temAlteracoes();
   el.descartar.disabled = valor || !temAlteracoes();
   el.atualizarLista.disabled = valor;
-
   el.imagens.disabled = valor;
 
   if (el.salvarNotificacao) {
@@ -679,15 +681,20 @@ function excluirPagina(indice) {
 
   if (!confirmar) return;
 
+  const arquivoSelecionado = arquivosAlterados.get(pagina.arquivo);
+
   paginas.splice(indice, 1);
   arquivosAlterados.delete(pagina.arquivo);
 
-  imagensSelecionadas = imagensSelecionadas.filter(
-    arquivo => arquivosAlterados.get(pagina.arquivo) !== arquivo
-  );
+  if (arquivoSelecionado) {
+    imagensSelecionadas = imagensSelecionadas.filter(
+      arquivo => arquivo !== arquivoSelecionado
+    );
+  }
 
   renderizarPaginas();
   renderizarSelecionadas();
+  atualizarResumo();
 
   mostrarStatus(
     el.statusPublicacao,
@@ -785,7 +792,7 @@ function renderizarSelecionadas() {
 
   if (!imagensSelecionadas.length) return;
 
-  imagensSelecionadas.forEach((arquivo, indice) => {
+  imagensSelecionadas.forEach(arquivo => {
     const item = document.createElement("div");
     item.className = "item-selecionado";
 
@@ -811,14 +818,11 @@ function renderizarSelecionadas() {
 
       if (pagina) {
         const posicao = paginas.indexOf(pagina);
-        if (posicao !== -1) excluirPagina(posicao);
+
+        if (posicao !== -1) {
+          excluirPagina(posicao);
+        }
       }
-
-      imagensSelecionadas = imagensSelecionadas.filter(
-        itemArquivo => itemArquivo !== arquivo
-      );
-
-      renderizarSelecionadas();
     });
 
     item.append(info, remover);
@@ -971,7 +975,7 @@ async function publicarCardapio() {
       dadosJSON?.sha || null
     );
 
-    let falhasExclusao = [];
+    const falhasExclusao = [];
 
     for (const pagina of removidas) {
       operacao++;
@@ -1319,8 +1323,8 @@ async function salvarNotificacaoAdmin() {
 
   } finally {
     salvandoNotificacao = false;
-    el.salvarNotificacao.disabled = false;
-    el.removerNotificacao.disabled = false;
+    el.salvarNotificacao.disabled = publicando;
+    el.removerNotificacao.disabled = publicando;
   }
 }
 
@@ -1397,8 +1401,8 @@ async function removerNotificacaoAdmin() {
 
   } finally {
     salvandoNotificacao = false;
-    el.salvarNotificacao.disabled = false;
-    el.removerNotificacao.disabled = false;
+    el.salvarNotificacao.disabled = publicando;
+    el.removerNotificacao.disabled = publicando;
   }
 }
 
@@ -1594,6 +1598,8 @@ el.sair.addEventListener("click", () => {
 
   el.token.value = "";
   el.imagens.value = "";
+
+  limparURLsTemporarias();
 
   renderizarPaginas();
   renderizarSelecionadas();

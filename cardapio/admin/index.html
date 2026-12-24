@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,12 +10,9 @@
 
   <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-
   <link rel="stylesheet" href="./style.css">
 
   <style>
-    /* NOTIFICAÇÕES */
-
     .painel-notificacao {
       margin-top: 28px;
     }
@@ -120,6 +118,7 @@
     }
 
     .notificacao-preview-botao {
+      display: inline-block;
       margin-top: 20px;
       padding: 11px 18px;
       color: #17120a;
@@ -144,6 +143,16 @@
 
     #statusNotificacao {
       margin-top: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .notificacao-acoes {
+        flex-direction: column;
+      }
+
+      .notificacao-acoes .botao {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -354,10 +363,7 @@
       <div class="notificacao-form">
 
         <div class="notificacao-ativacao">
-          <input
-            type="checkbox"
-            id="notificacaoAtiva"
-          >
+          <input type="checkbox" id="notificacaoAtiva">
 
           <label for="notificacaoAtiva">
             Ativar e exibir esta notificação no cardápio
@@ -390,10 +396,7 @@
             Data de validade (opcional)
           </label>
 
-          <input
-            type="date"
-            id="notificacaoValidade"
-          >
+          <input type="date" id="notificacaoValidade">
 
           <p class="notificacao-ajuda">
             Se não escolher uma data, o aviso ficará ativo até você desativá-lo.
