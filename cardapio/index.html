@@ -15,247 +15,6 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css">
 
-  <style>
-    .notificacao-overlay[hidden] {
-      display: none !important;
-    }
-
-    .notificacao-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(0, 0, 0, 0.82);
-      backdrop-filter: blur(9px);
-      -webkit-backdrop-filter: blur(9px);
-      animation: aparecerFundo 0.25s ease;
-    }
-
-    .notificacao-modal {
-      position: relative;
-      width: 100%;
-      max-width: 440px;
-      padding: 38px 30px 30px;
-      text-align: center;
-      color: #f5f5f7;
-      background:
-        radial-gradient(ellipse at top, rgba(233, 165, 43, 0.16), transparent 65%),
-        #161618;
-      border: 1px solid rgba(233, 165, 43, 0.45);
-      border-radius: 22px;
-      box-shadow: 0 25px 90px rgba(0, 0, 0, 0.65);
-      animation: aparecerModal 0.35s ease;
-    }
-
-    .notificacao-fechar {
-      position: absolute;
-      top: 12px;
-      right: 14px;
-      width: 36px;
-      height: 36px;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 50%;
-      background: rgba(255,255,255,0.06);
-      color: #fff;
-      font-size: 23px;
-      cursor: pointer;
-    }
-
-    .notificacao-fechar:hover {
-      color: #e9a52b;
-      background: rgba(233,165,43,0.12);
-    }
-
-    .notificacao-marca {
-      width: 66px;
-      height: 66px;
-      margin: 0 auto 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #e9a52b;
-      background: rgba(233,165,43,0.12);
-      border: 1px solid rgba(233,165,43,0.35);
-      border-radius: 20px;
-      font-size: 32px;
-    }
-
-    .notificacao-etiqueta {
-      display: block;
-      margin-bottom: 12px;
-      color: #e9a52b;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 3px;
-    }
-
-    .notificacao-modal h2 {
-      margin: 0 0 14px;
-      color: #fff;
-      font-size: clamp(24px, 6vw, 31px);
-      font-weight: 800;
-      line-height: 1.2;
-      overflow-wrap: anywhere;
-    }
-
-    .notificacao-modal p {
-      margin: 0;
-      color: #b9b9c1;
-      font-size: 15px;
-      line-height: 1.7;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .notificacao-confirmar {
-      width: 100%;
-      margin-top: 28px;
-      padding: 15px 20px;
-      color: #17120a;
-      background: #e9a52b;
-      border: none;
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .notificacao-confirmar:hover {
-      background: #ffc04b;
-      transform: translateY(-2px);
-    }
-
-    body.notificacao-aberta {
-      overflow: hidden;
-    }
-
-    /* INFORMAÇÕES DA LOJA */
-
-    .informacoes-loja {
-      width: min(1180px, 90%);
-      margin: 0 auto;
-      padding: 42px 20px;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-    }
-
-    .informacoes-grupo h2 {
-      margin: 0 0 12px;
-      color: #e9a52b;
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .informacoes-grupo p,
-    .informacoes-grupo a {
-      margin: 5px 0;
-      color: #b9b9c1;
-      font-size: 14px;
-      line-height: 1.7;
-      overflow-wrap: anywhere;
-    }
-
-    .informacoes-grupo a {
-      display: inline-block;
-      color: #f5f5f7;
-      text-decoration: none;
-      transition: color 0.2s;
-    }
-
-    .informacoes-grupo a:hover {
-      color: #e9a52b;
-    }
-
-    .informacoes-links {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 5px;
-    }
-
-    .informacoes-vazia {
-      display: none;
-    }
-
-    @keyframes aparecerFundo {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes aparecerModal {
-      from {
-        opacity: 0;
-        transform: translateY(18px) scale(0.97);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    @media (max-width: 600px) {
-      .informacoes-loja {
-        grid-template-columns: 1fr;
-        gap: 22px;
-        padding: 32px 12px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .notificacao-modal {
-        padding: 36px 22px 24px;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .notificacao-overlay,
-      .notificacao-modal {
-        animation: none;
-      }
-    }
-    .informacoes-links {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.informacoes-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #f5f5f7;
-  font-size: 14px;
-  text-decoration: none;
-  transition: color 0.2s, transform 0.2s;
-}
-
-.informacoes-links a:hover {
-  color: #e9a52b;
-  transform: translateX(3px);
-}
-
-.icone-contato {
-  width: 25px;
-  height: 25px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-#enderecoLoja {
-  overflow-wrap: anywhere;
-}
-  </style>
 </head>
 
 <body>
@@ -272,6 +31,7 @@
   </header>
 
   <main>
+
     <section class="apresentacao">
       <p class="sobretitulo">SABOR QUE MARCA</p>
 
@@ -287,6 +47,7 @@
     </section>
 
     <section class="area-cardapio" aria-labelledby="titulo-cardapio">
+
       <div class="titulo-secao">
         <h2 id="titulo-cardapio">Nosso Cardápio</h2>
       </div>
@@ -294,42 +55,100 @@
       <div id="mensagem" class="mensagem" role="status"></div>
 
       <div id="cardapio" class="grade-cardapio"></div>
+
     </section>
+
   </main>
 
+  <!-- INFORMAÇÕES DO ESTABELECIMENTO -->
+
   <section id="informacoesLoja" class="informacoes-loja" hidden>
-  <div class="informacoes-grupo" id="grupoFuncionamento">
-    <h2>Horário de funcionamento</h2>
-    <p id="diasFuncionamento"></p>
-    <p id="horarioFuncionamento"></p>
-  </div>
 
-  <div class="informacoes-grupo" id="grupoContato">
-    <h2>Entre em contato</h2>
+    <div class="informacoes-grupo" id="grupoFuncionamento">
 
-    <div class="informacoes-links">
-      <a id="linkInstagram" href="#" target="_blank" rel="noopener noreferrer" hidden>
-        <img src="./icons/instagram.png" alt="" class="icone-contato">
-        <span>Instagram</span>
-      </a>
+      <h2>Horário de funcionamento</h2>
 
-      <a id="linkWhatsApp" href="#" target="_blank" rel="noopener noreferrer" hidden>
-        <img src="./icons/whatsapp.png" alt="" class="icone-contato">
-        <span>WhatsApp</span>
-      </a>
+      <p id="diasFuncionamento"></p>
 
-      <a id="linkMapa" href="#" target="_blank" rel="noopener noreferrer" hidden>
-        <img src="./icons/local.png" alt="" class="icone-contato">
-        <span id="enderecoLoja"></span>
-      </a>
+      <p id="horarioFuncionamento"></p>
+
     </div>
-  </div>
-</section>
+
+    <div class="informacoes-grupo" id="grupoContato">
+
+      <h2>Entre em contato</h2>
+
+      <div class="informacoes-links">
+
+        <a
+          id="linkInstagram"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          <img
+            src="./icons/instagram.png"
+            alt=""
+            class="icone-contato"
+          >
+          <span>Instagram</span>
+        </a>
+
+        <a
+          id="linkWhatsApp"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          <img
+            src="./icons/whatsapp.png"
+            alt=""
+            class="icone-contato"
+          >
+          <span>WhatsApp</span>
+        </a>
+
+        <a
+          id="linkMapa"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          <img
+            src="./icons/local.png"
+            alt=""
+            class="icone-contato"
+          >
+          <span id="enderecoLoja"></span>
+        </a>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- RODAPÉ -->
 
   <footer class="rodape">
-    <img class="logo-rodape" src="./icons/logo.svg" alt="Chaves Burguer">
-    <p>© <span id="anoAtual"></span> Chaves Burguer. Todos os direitos reservados.</p>
+
+    <img
+      class="logo-rodape"
+      src="./icons/logo.svg"
+      alt="Chaves Burguer"
+    >
+
+    <p>
+      © <span id="anoAtual"></span>
+      Chaves Burguer. Todos os direitos reservados.
+    </p>
+
   </footer>
+
+  <!-- MODAL DE NOTIFICAÇÃO -->
 
   <div
     id="modalNotificacao"
@@ -337,6 +156,7 @@
     hidden
     aria-hidden="true"
   >
+
     <section
       class="notificacao-modal"
       role="dialog"
@@ -344,6 +164,7 @@
       aria-labelledby="notificacaoTituloPublico"
       aria-describedby="notificacaoMensagemPublica"
     >
+
       <button
         id="fecharNotificacao"
         class="notificacao-fechar"
@@ -368,7 +189,9 @@
       >
         VER CARDÁPIO
       </button>
+
     </section>
+
   </div>
 
   <script src="./script.js?v=4" defer></script>
