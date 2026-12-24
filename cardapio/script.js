@@ -9,6 +9,9 @@ const URL_MANUTENCAO = "./manutencao.json?v=1";
 
 const CHAVE_NOTIFICACAO = "chaves_burguer_notificacao_exibida";
 
+let ultimoFocoLightbox = null;
+let ultimoFocoNotificacao = null;
+
 function mostrarMensagem(texto) {
   const elemento = document.getElementById("mensagem");
 
@@ -90,6 +93,11 @@ function fecharLightbox() {
   }
 
   document.body.classList.remove("lightbox-aberta");
+
+  if (ultimoFocoLightbox && typeof ultimoFocoLightbox.focus === "function") {
+    ultimoFocoLightbox.focus();
+  }
+  ultimoFocoLightbox = null;
 }
 
 function abrirLightbox(src, alt, legendaTexto = "") {
@@ -102,6 +110,8 @@ function abrirLightbox(src, alt, legendaTexto = "") {
     window.open(src, "_blank", "noopener");
     return;
   }
+
+  ultimoFocoLightbox = document.activeElement;
 
   imagem.src = src;
   imagem.alt = alt;
@@ -205,7 +215,7 @@ async function carregarCardapio() {
     const validas = paginas.filter(pagina =>
       pagina &&
       typeof pagina.arquivo === "string" &&
-      /\.(png|webp|jpg)$/i.test(pagina.arquivo) &&
+      /\.(png|webp|jpg|jpeg)$/i.test(pagina.arquivo) &&
       /^[a-zA-Z0-9._-]+$/.test(pagina.arquivo)
     );
 
@@ -466,7 +476,7 @@ function registrarNotificacaoExibida(identificador) {
   }
 }
 
-function fecharNotificacao() {
+function fecharNotificacao(restaurarFoco = true) {
   const modal = document.getElementById("modalNotificacao");
 
   if (!modal || modal.hidden) return;
@@ -475,6 +485,15 @@ function fecharNotificacao() {
   modal.setAttribute("aria-hidden", "true");
 
   document.body.classList.remove("notificacao-aberta");
+
+  if (
+    restaurarFoco &&
+    ultimoFocoNotificacao &&
+    typeof ultimoFocoNotificacao.focus === "function"
+  ) {
+    ultimoFocoNotificacao.focus();
+  }
+  ultimoFocoNotificacao = null;
 }
 
 async function carregarNotificacao() {
@@ -548,6 +567,8 @@ function exibirNotificacao(notificacao) {
     return;
   }
 
+  ultimoFocoNotificacao = document.activeElement;
+
   titulo.textContent = notificacao.titulo;
   mensagem.textContent = notificacao.mensagem;
 
@@ -558,10 +579,10 @@ function exibirNotificacao(notificacao) {
 
   document.body.classList.add("notificacao-aberta");
 
-  fechar.onclick = fecharNotificacao;
+  fechar.onclick = () => fecharNotificacao(true);
 
   confirmar.onclick = () => {
-    fecharNotificacao();
+    fecharNotificacao(false);
 
     document.getElementById("titulo-cardapio")?.scrollIntoView({
       behavior: "smooth",
@@ -571,9 +592,11 @@ function exibirNotificacao(notificacao) {
 
   modal.onclick = evento => {
     if (evento.target === modal) {
-      fecharNotificacao();
+      fecharNotificacao(true);
     }
   };
+
+  confirmar.focus();
 }
 
 /* ==============================
@@ -584,7 +607,7 @@ document.addEventListener("keydown", evento => {
   if (evento.key !== "Escape") return;
 
   fecharLightbox();
-  fecharNotificacao();
+  fecharNotificacao(true);
 });
 
 /* ==============================
@@ -603,6 +626,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location.replace("./manutencao.html");
     return;
   }
+
+  document.documentElement.classList.remove("verificando");
 
   await Promise.all([promessaCardapio, promessaInformacoes]);
 

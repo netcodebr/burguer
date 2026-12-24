@@ -557,9 +557,9 @@ body.notificacao-aberta {
   right: 14px;
   width: 36px;
   height: 36px;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 50%;
-  background: rgba(255,255,255,0.06);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
   font-size: 23px;
   cursor: pointer;
@@ -662,7 +662,6 @@ button:focus-visible {
 /* RESPONSIVO */
 
 @media (max-width: 600px) {
-
   .topo {
     min-height: 78px;
     padding: 10px 5%;
@@ -732,7 +731,6 @@ button:focus-visible {
 /* ACESSIBILIDADE */
 
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -741,5 +739,4 @@ button:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-
 }

@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="verificando">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,9 +36,48 @@
   <link rel="manifest" href="./manifest.json">
 
   <!-- Estilos -->
-  <link rel="stylesheet" href="./style.css?v=7">
-  <link rel="stylesheet" href="./institucional.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=8">
 
+  <style>
+    html.verificando body {
+      visibility: hidden;
+    }
+  </style>
+  <noscript>
+    <style>
+      html.verificando body {
+        visibility: visible !important;
+      }
+    </style>
+  </noscript>
+
+  <script>
+    (function verificarManutencaoInicial() {
+      var liberar = function () {
+        document.documentElement.classList.remove("verificando");
+      };
+
+      var temporizador = setTimeout(liberar, 1500);
+
+      fetch("./manutencao.json?v=1", { cache: "no-store" })
+        .then(function (resposta) {
+          return resposta.ok ? resposta.json() : null;
+        })
+        .then(function (config) {
+          if (config && config.ativo === true) {
+            window.location.replace("./manutencao.html");
+            return;
+          }
+
+          clearTimeout(temporizador);
+          liberar();
+        })
+        .catch(function () {
+          clearTimeout(temporizador);
+          liberar();
+        });
+    })();
+  </script>
 </head>
 
 <body>
@@ -58,7 +96,6 @@
   <main>
 
     <!-- APRESENTAÇÃO -->
-
     <section class="apresentacao">
       <p class="sobretitulo">SABOR QUE MARCA</p>
 
@@ -74,7 +111,6 @@
     </section>
 
     <!-- CARDÁPIO -->
-
     <section class="area-cardapio" aria-labelledby="titulo-cardapio">
 
       <div class="titulo-secao">
@@ -93,7 +129,6 @@
     </section>
 
     <!-- INFORMAÇÕES DO ESTABELECIMENTO -->
-
     <section
       id="informacoesLoja"
       class="informacoes-loja"
@@ -102,21 +137,15 @@
     >
 
       <div class="informacoes-grupo" id="grupoFuncionamento">
-
         <h2>Horário de funcionamento</h2>
-
         <p id="diasFuncionamento"></p>
-
         <p id="horarioFuncionamento"></p>
-
       </div>
 
       <div class="informacoes-grupo" id="grupoContato">
-
         <h2>Entre em contato</h2>
 
         <div class="informacoes-links">
-
           <a
             id="linkInstagram"
             href="#"
@@ -164,9 +193,7 @@
             >
             <span id="enderecoLoja"></span>
           </a>
-
         </div>
-
       </div>
 
     </section>
@@ -174,7 +201,6 @@
   </main>
 
   <!-- RODAPÉ INSTITUCIONAL -->
-
   <footer class="rodape">
 
     <img
@@ -190,29 +216,16 @@
     </p>
 
     <nav class="rodape-links" aria-label="Links institucionais">
-
-      <a href="./sobre.html">
-        Sobre nós
-      </a>
-
+      <a href="./sobre.html">Sobre nós</a>
       <span aria-hidden="true">|</span>
-
-      <a href="./contato.html">
-        Contato
-      </a>
-
+      <a href="./contato.html">Contato</a>
       <span aria-hidden="true">|</span>
-
-      <a href="./privacidade.html">
-        Política de Privacidade
-      </a>
-
+      <a href="./privacidade.html">Política de Privacidade</a>
     </nav>
 
   </footer>
 
   <!-- BOTÃO WHATSAPP -->
-
   <a
     id="botaoPedir"
     class="botao-pedir"
@@ -223,21 +236,18 @@
   >Pedir pelo WhatsApp</a>
 
   <!-- MODAL DE AMPLIAÇÃO DO CARDÁPIO -->
-
   <div
     id="modalLightbox"
     class="lightbox-overlay"
     hidden
     aria-hidden="true"
   >
-
     <div
       class="lightbox-conteudo"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lightboxLegenda"
     >
-
       <button
         id="fecharLightbox"
         class="lightbox-fechar"
@@ -246,22 +256,17 @@
       >×</button>
 
       <img id="lightboxImagem" src="" alt="">
-
       <p id="lightboxLegenda" class="lightbox-legenda"></p>
-
     </div>
-
   </div>
 
   <!-- MODAL DE NOTIFICAÇÃO -->
-
   <div
     id="modalNotificacao"
     class="notificacao-overlay"
     hidden
     aria-hidden="true"
   >
-
     <section
       class="notificacao-modal"
       role="dialog"
@@ -269,7 +274,6 @@
       aria-labelledby="notificacaoTituloPublico"
       aria-describedby="notificacaoMensagemPublica"
     >
-
       <button
         id="fecharNotificacao"
         class="notificacao-fechar"
@@ -284,7 +288,6 @@
       </span>
 
       <h2 id="notificacaoTituloPublico"></h2>
-
       <p id="notificacaoMensagemPublica"></p>
 
       <button
@@ -294,17 +297,13 @@
       >
         VER CARDÁPIO
       </button>
-
     </section>
-
   </div>
 
   <!-- JAVASCRIPT PRINCIPAL -->
-
-  <script src="./script.js?v=7" defer></script>
+  <script src="./script.js?v=8" defer></script>
 
   <!-- ANO AUTOMÁTICO -->
-
   <script>
     document.getElementById("anoAtual").textContent =
       new Date().getFullYear();
