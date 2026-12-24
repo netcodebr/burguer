@@ -2,21 +2,24 @@
 "use strict";
 
 /* =========================================
-   CONFIGURAÇÃO
+   CONFIGURAÇÃO E UTILITÁRIOS COMPARTILHADOS
 ========================================= */
 
-const CONFIG = Object.freeze({
-  dono: "netcodebr",
-  repositorio: "burguer",
-  branch: "main",
-  pasta: "cardapio/img",
-  arquivoCardapio: "cardapio/cardapio.json",
-  arquivoNotificacao: "cardapio/notificacao.json",
-  arquivoManutencao: "cardapio/manutencao.json"
-});
-
-const API = `https://api.github.com/repos/${CONFIG.dono}/${CONFIG.repositorio}/contents`;
-const STORAGE_TOKEN = "chaves_burguer_github_token";
+const {
+  CONFIG,
+  API,
+  obterToken,
+  definirToken,
+  limparToken,
+  urlConteudo,
+  base64ParaTexto,
+  textoParaBase64,
+  mensagemErroGitHub,
+  requisicao: requisicaoGitHub,
+  consultarCaminho,
+  salvarCaminho,
+  excluirCaminho
+} = window.GitHubAdmin;
 
 const EXTENSOES = Object.freeze({
   "image/png": "png",
@@ -46,6 +49,7 @@ const el = {
   listaSelecionadas: $("listaSelecionadas"),
   arquivosPublicados: $("arquivosPublicados"),
 
+  otimizar: $("otimizar"),
   publicar: $("publicar"),
   descartar: $("descartar"),
   atualizarLista: $("atualizarLista"),
@@ -81,8 +85,6 @@ const el = {
    ESTADO
 ========================================= */
 
-let token = sessionStorage.getItem(STORAGE_TOKEN) || "";
-
 let paginas = [];
 let paginasOriginais = [];
 
@@ -92,18 +94,11 @@ let imagensSelecionadas = [];
 let arquivosRemotos = new Map();
 
 let operacaoEmAndamento = false;
-let publicando = false;
-let carregando = false;
-
 let urlsTemporarias = [];
 
 let notificacaoOriginal = null;
-
 let carregandoNotificacao = false;
-let salvandoNotificacao = false;
-
 let carregandoManutencao = false;
-let salvandoManutencao = false;
 
 /*
   Arquivos que não foram removidos do GitHub após
@@ -111,21 +106,6 @@ let salvandoManutencao = false;
   na próxima publicação.
 */
 const arquivosPendentesExclusao = new Set();
-
-/* =========================================
-   CAMINHOS
-========================================= */
-
-function codificarCaminho(caminho) {
-  return caminho
-    .split("/")
-    .map(parte => encodeURIComponent(parte))
-    .join("/");
-}
-
-function urlConteudo(caminho) {
-  return `${API}/${codificarCaminho(caminho)}?ref=${encodeURIComponent(CONFIG.branch)}`;
-}
 
 /* =========================================
    INTERFACE
@@ -168,6 +148,10 @@ function atualizarBloqueioInterface() {
       bloqueado || !temAlteracoesLocais();
   }
 
+  if (el.otimizar) {
+    el.otimizar.disabled = bloqueado;
+  }
+
   if (el.atualizarLista) {
     el.atualizarLista.disabled = bloqueado;
   }
@@ -193,15 +177,10 @@ function atualizarBloqueioInterface() {
   }
 }
 
-function iniciarOperacao(tipo = "geral") {
+function iniciarOperacao() {
   if (operacaoEmAndamento) return false;
 
   operacaoEmAndamento = true;
-  publicando = tipo === "publicacao";
-  carregando = tipo === "carregamento";
-  salvandoNotificacao = tipo === "notificacao";
-  salvandoManutencao = tipo === "manutencao";
-
   atualizarBloqueioInterface();
 
   return true;
@@ -209,11 +188,6 @@ function iniciarOperacao(tipo = "geral") {
 
 function finalizarOperacao() {
   operacaoEmAndamento = false;
-  publicando = false;
-  carregando = false;
-  salvandoNotificacao = false;
-  salvandoManutencao = false;
-
   atualizarBloqueioInterface();
 }
 
@@ -243,34 +217,6 @@ function formatarTamanho(bytes) {
   }
 
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function mensagemErroGitHub(erro) {
-  if (erro.status === 401) {
-    return "Token inválido ou expirado. Reconecte ao GitHub.";
-  }
-
-  if (erro.status === 403 && erro.rateLimit) {
-    return "Limite de requisições do GitHub atingido. Aguarde um pouco.";
-  }
-
-  if (erro.status === 403) {
-    return "Sem permissão. Confira Contents: Read and write no token.";
-  }
-
-  if (erro.status === 404) {
-    return "Repositório, branch ou arquivo não encontrado.";
-  }
-
-  if (erro.status === 409 || erro.status === 422) {
-    return "Conflito no GitHub. Atualize os dados e tente novamente.";
-  }
-
-  if (erro.status === 429) {
-    return "Muitas requisições. Aguarde e tente novamente.";
-  }
-
-  return erro.message || "Ocorreu um erro inesperado.";
 }
 
 /* =========================================
@@ -322,68 +268,8 @@ function contarAlteracoes() {
 }
 
 /* =========================================
-   API GITHUB
+   API GITHUB - LISTAGEM
 ========================================= */
-
-async function requisicaoGitHub(url, opcoes = {}) {
-  if (!token) {
-    throw new Error("Conecte-se ao GitHub primeiro.");
-  }
-
-  let resposta;
-
-  try {
-    resposta = await fetch(url, {
-      ...opcoes,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(opcoes.headers || {})
-      }
-    });
-  } catch {
-    throw new Error(
-      "Não foi possível conectar ao GitHub. Verifique sua internet."
-    );
-  }
-
-  const dados = await resposta.json().catch(() => ({}));
-
-  if (!resposta.ok) {
-    const erro = new Error(
-      dados.message || `Erro HTTP ${resposta.status}`
-    );
-
-    erro.status = resposta.status;
-    erro.rateLimit =
-      resposta.status === 403 &&
-      resposta.headers.get("X-RateLimit-Remaining") === "0";
-
-    if (resposta.status === 401) {
-      token = "";
-
-      try {
-        sessionStorage.removeItem(STORAGE_TOKEN);
-      } catch {
-        // Armazenamento indisponível.
-      }
-    }
-
-    throw erro;
-  }
-
-  return dados;
-}
-
-async function consultarCaminho(caminho) {
-  try {
-    return await requisicaoGitHub(urlConteudo(caminho));
-  } catch (erro) {
-    if (erro.status === 404) return null;
-    throw erro;
-  }
-}
 
 async function listarArquivosRemotos() {
   let dados;
@@ -401,35 +287,6 @@ async function listarArquivosRemotos() {
     item.type === "file" &&
     /^pagina-\d{2,}\.(png|webp|jpg|jpeg)$/i.test(item.name)
   );
-}
-
-/* =========================================
-   CONVERTER BASE64
-========================================= */
-
-function base64ParaTexto(base64) {
-  const limpo = base64.replace(/\s/g, "");
-  const binario = atob(limpo);
-
-  const bytes = Uint8Array.from(
-    binario,
-    caractere => caractere.charCodeAt(0)
-  );
-
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-}
-
-function textoParaBase64(texto) {
-  const bytes = new TextEncoder().encode(texto);
-  const partes = [];
-
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    partes.push(
-      String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-    );
-  }
-
-  return btoa(partes.join(""));
 }
 
 /* =========================================
@@ -877,9 +734,7 @@ async function comprimirImagem(arquivo) {
 function gerarNomeUnico(extensao, arquivoAtual = null) {
   const usados = new Set([
     ...paginas.map(p => p.arquivo.toLowerCase()),
-    ...arquivosAlterados.keys().map
-      ? []
-      : []
+    ...[...arquivosAlterados.keys()].map(nome => nome.toLowerCase())
   ]);
 
   if (arquivoAtual) usados.delete(arquivoAtual.toLowerCase());
@@ -955,7 +810,6 @@ function proximoNumeroArquivo() {
 
   arquivosRemotos.forEach((_, nome) => coletar(nome));
   paginas.forEach(pagina => coletar(pagina.arquivo));
-
   arquivosAlterados.forEach((_, nome) => coletar(nome));
 
   return (numeros.length ? Math.max(...numeros) : 0) + 1;
@@ -968,7 +822,7 @@ function proximoNumeroArquivo() {
 async function otimizarPublicadas() {
   if (operacaoEmAndamento) return;
 
-  if (!token) {
+  if (!obterToken()) {
     mostrarStatus(
       el.statusPublicacao,
       "Conecte-se ao GitHub antes de otimizar as imagens.",
@@ -991,7 +845,7 @@ async function otimizarPublicadas() {
     return;
   }
 
-  if (!iniciarOperacao("otimizacao")) return;
+  if (!iniciarOperacao()) return;
 
   let antes = 0;
   let depois = 0;
@@ -1065,7 +919,7 @@ async function otimizarPublicadas() {
   }
 }
 
-$("otimizar").addEventListener("click", otimizarPublicadas);
+el.otimizar?.addEventListener("click", otimizarPublicadas);
 
 /* =========================================
    SUBSTITUIR UMA PÁGINA
@@ -1211,7 +1065,7 @@ el.imagens.addEventListener("change", async () => {
     return;
   }
 
-  if (!iniciarOperacao("compressao")) return;
+  if (!iniciarOperacao()) return;
 
   const comprimidas = [];
 
@@ -1356,50 +1210,16 @@ function arquivoParaBase64(arquivo) {
   });
 }
 
-/* =========================================
-   SALVAR ARQUIVOS NO GITHUB
-========================================= */
-
-async function salvarCaminho(caminho, conteudo, mensagem, sha = null) {
-  const corpo = {
-    message: mensagem,
-    content: conteudo,
-    branch: CONFIG.branch
-  };
-
-  if (sha) corpo.sha = sha;
-
-  return requisicaoGitHub(
-    `${API}/${codificarCaminho(caminho)}`,
-    {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(corpo)
-    }
-  );
-}
-
 async function excluirArquivoRemoto(nome) {
   const caminho = `${CONFIG.pasta}/${nome}`;
   const dados = await consultarCaminho(caminho);
 
   if (!dados || !dados.sha) return;
 
-  return requisicaoGitHub(
-    `${API}/${codificarCaminho(caminho)}`,
-    {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: `Removendo ${nome} do cardápio`,
-        sha: dados.sha,
-        branch: CONFIG.branch
-      })
-    }
+  return excluirCaminho(
+    caminho,
+    `Removendo ${nome} do cardápio`,
+    dados.sha
   );
 }
 
@@ -1419,7 +1239,7 @@ async function publicarCardapio() {
     return;
   }
 
-  if (!iniciarOperacao("publicacao")) return;
+  if (!iniciarOperacao()) return;
 
   let jsonPublicado = false;
 
@@ -1712,7 +1532,7 @@ function preencherFormularioNotificacao(dados = null) {
 ========================================= */
 
 async function carregarNotificacaoAdmin() {
-  if (!token || carregandoNotificacao) return;
+  if (!obterToken() || carregandoNotificacao) return;
 
   carregandoNotificacao = true;
 
@@ -1851,7 +1671,7 @@ async function salvarNotificacaoAdmin() {
     }
   }
 
-  if (!iniciarOperacao("notificacao")) return;
+  if (!iniciarOperacao()) return;
 
   try {
     await garantirConexao();
@@ -1926,7 +1746,7 @@ async function removerNotificacaoAdmin() {
 
   if (!confirmar) return;
 
-  if (!iniciarOperacao("notificacao")) return;
+  if (!iniciarOperacao()) return;
 
   try {
     await garantirConexao();
@@ -1942,19 +1762,10 @@ async function removerNotificacaoAdmin() {
     );
 
     if (existente?.sha) {
-      await requisicaoGitHub(
-        `${API}/${codificarCaminho(CONFIG.arquivoNotificacao)}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            message: "Removendo notificação do cardápio",
-            sha: existente.sha,
-            branch: CONFIG.branch
-          })
-        }
+      await excluirCaminho(
+        CONFIG.arquivoNotificacao,
+        "Removendo notificação do cardápio",
+        existente.sha
       );
     }
 
@@ -1991,7 +1802,7 @@ el.removerNotificacao.addEventListener(
 ========================================= */
 
 async function carregarManutencaoAdmin() {
-  if (!token || carregandoManutencao) return;
+  if (!obterToken() || carregandoManutencao) return;
 
   carregandoManutencao = true;
 
@@ -2061,7 +1872,7 @@ async function carregarManutencaoAdmin() {
 async function salvarManutencaoAdmin() {
   if (operacaoEmAndamento) return;
 
-  if (!iniciarOperacao("manutencao")) return;
+  if (!iniciarOperacao()) return;
 
   try {
     await garantirConexao();
@@ -2123,7 +1934,7 @@ el.salvarManutencao.addEventListener(
 async function carregarPainel() {
   if (operacaoEmAndamento) return;
 
-  if (!token) {
+  if (!obterToken()) {
     throw new Error("Conecte-se ao GitHub primeiro.");
   }
 
@@ -2137,7 +1948,7 @@ async function carregarPainel() {
     if (!confirmar) return;
   }
 
-  if (!iniciarOperacao("carregamento")) return;
+  if (!iniciarOperacao()) return;
 
   try {
     mostrarStatus(
@@ -2204,12 +2015,13 @@ async function garantirConexao() {
   }
 
   const tokenDigitado = el.token.value.trim();
+  const tokenAtual = tokenDigitado || obterToken();
 
-  token = tokenDigitado || sessionStorage.getItem(STORAGE_TOKEN) || "";
-
-  if (!token) {
+  if (!tokenAtual) {
     throw new Error("Cole seu token do GitHub.");
   }
+
+  const salvoNaSessao = definirToken(tokenAtual);
 
   mostrarStatus(
     el.statusConexao,
@@ -2219,9 +2031,7 @@ async function garantirConexao() {
 
   await testarConexao();
 
-  try {
-    sessionStorage.setItem(STORAGE_TOKEN, token);
-  } catch {
+  if (!salvoNaSessao) {
     throw new Error(
       "O navegador não permitiu salvar o token nesta sessão. Verifique as configurações de privacidade."
     );
@@ -2243,7 +2053,7 @@ el.formToken.addEventListener("submit", async evento => {
 
   if (operacaoEmAndamento) return;
 
-  if (!iniciarOperacao("carregamento")) return;
+  if (!iniciarOperacao()) return;
 
   try {
     await garantirConexao();
@@ -2301,13 +2111,7 @@ el.sair.addEventListener("click", () => {
     if (!confirmar) return;
   }
 
-  try {
-    sessionStorage.removeItem(STORAGE_TOKEN);
-  } catch {
-    // O navegador pode bloquear o armazenamento.
-  }
-
-  token = "";
+  limparToken();
 
   paginas = [];
   paginasOriginais = [];
@@ -2364,11 +2168,13 @@ renderizarSelecionadas();
 atualizarResumo();
 atualizarPreviewNotificacao();
 
-if (token) {
-  el.token.value = token;
+const tokenInicial = obterToken();
+
+if (tokenInicial) {
+  el.token.value = tokenInicial;
 
   (async () => {
-    if (!iniciarOperacao("carregamento")) return;
+    if (!iniciarOperacao()) return;
 
     try {
       await garantirConexao();

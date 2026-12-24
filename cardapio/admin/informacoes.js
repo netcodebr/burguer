@@ -1,17 +1,15 @@
 
 "use strict";
 
-const CONFIG_INFO = Object.freeze({
-  dono: "netcodebr",
-  repositorio: "burguer",
-  branch: "main",
-  arquivo: "cardapio/informacoes.json"
-});
-
-const TOKEN_KEY = "chaves_burguer_github_token";
-
-const API_INFO =
-  `https://api.github.com/repos/${CONFIG_INFO.dono}/${CONFIG_INFO.repositorio}/contents`;
+const {
+  CONFIG,
+  obterToken,
+  base64ParaTexto,
+  textoParaBase64,
+  mensagemErroGitHub,
+  consultarCaminho,
+  salvarCaminho
+} = window.GitHubAdmin;
 
 const $info = id => document.getElementById(id);
 
@@ -34,144 +32,6 @@ let carregandoInfo = false;
 function status(mensagem, tipo = "") {
   statusInfo.textContent = mensagem;
   statusInfo.className = `status ${tipo}`;
-}
-
-function obterToken() {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-function codificarCaminhoInfo(caminho) {
-  return caminho
-    .split("/")
-    .map(parte => encodeURIComponent(parte))
-    .join("/");
-}
-
-function base64ParaTextoInfo(base64) {
-  const binario = atob(base64.replace(/\s/g, ""));
-
-  const bytes = Uint8Array.from(
-    binario,
-    caractere => caractere.charCodeAt(0)
-  );
-
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-}
-
-function textoParaBase64Info(texto) {
-  const bytes = new TextEncoder().encode(texto);
-  let binario = "";
-
-  for (const byte of bytes) {
-    binario += String.fromCharCode(byte);
-  }
-
-  return btoa(binario);
-}
-
-function mensagemErroGitHub(erro) {
-  if (erro.status === 401) {
-    return "Token inválido ou expirado. Volte ao painel e conecte novamente.";
-  }
-
-  if (erro.status === 403) {
-    if (erro.rateLimit) {
-      return "Limite de requisições do GitHub atingido. Aguarde um pouco e tente novamente.";
-    }
-
-    return "O GitHub recusou a operação. Confira as permissões Contents do token.";
-  }
-
-  if (erro.status === 404) {
-    return "Repositório, branch ou arquivo não encontrado. Confira as configurações.";
-  }
-
-  if (erro.status === 409 || erro.status === 422) {
-    return "O GitHub identificou um conflito. Recarregue os dados e tente novamente.";
-  }
-
-  if (erro.status === 429) {
-    return "Muitas requisições. Aguarde antes de tentar novamente.";
-  }
-
-  if (!navigator.onLine) {
-    return "Sem conexão com a internet. Verifique sua conexão.";
-  }
-
-  return erro.message || "Ocorreu um erro inesperado.";
-}
-
-async function requisicaoInfo(url, opcoes = {}) {
-  const token = obterToken();
-
-  if (!token) {
-    throw new Error(
-      "Você ainda não está conectado. Volte ao painel principal e conecte ao GitHub."
-    );
-  }
-
-  let resposta;
-
-  try {
-    resposta = await fetch(url, {
-      ...opcoes,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(opcoes.headers || {})
-      }
-    });
-  } catch {
-    throw new Error(
-      "Não foi possível conectar ao GitHub. Verifique sua internet."
-    );
-  }
-
-  const dados = await resposta.json().catch(() => ({}));
-
-  if (!resposta.ok) {
-    const erro = new Error(
-      dados.message || `Erro HTTP ${resposta.status}`
-    );
-
-    erro.status = resposta.status;
-    erro.rateLimit =
-      resposta.status === 403 &&
-      resposta.headers.get("X-RateLimit-Remaining") === "0";
-
-    if (resposta.status === 401) {
-      try {
-        sessionStorage.removeItem(TOKEN_KEY);
-      } catch {
-        // O navegador pode bloquear o armazenamento.
-      }
-    }
-
-    throw erro;
-  }
-
-  return dados;
-}
-
-async function consultarInformacoes() {
-  const caminho = codificarCaminhoInfo(CONFIG_INFO.arquivo);
-
-  try {
-    return await requisicaoInfo(
-      `${API_INFO}/${caminho}?ref=${encodeURIComponent(CONFIG_INFO.branch)}`
-    );
-  } catch (erro) {
-    if (erro.status === 404) {
-      return null;
-    }
-
-    throw erro;
-  }
 }
 
 function preencherInformacoes(dados = {}) {
@@ -201,13 +61,21 @@ async function carregarInformacoes() {
     return;
   }
 
+  if (!obterToken()) {
+    status(
+      "Você ainda não está conectado. Volte ao painel principal e conecte ao GitHub.",
+      "aviso"
+    );
+    return;
+  }
+
   carregandoInfo = true;
   bloquearBotoes(true);
 
   try {
     status("Carregando informações do GitHub...", "aviso");
 
-    const dados = await consultarInformacoes();
+    const dados = await consultarCaminho(CONFIG.arquivoInformacoes);
 
     if (!dados) {
       preencherInformacoes();
@@ -227,7 +95,7 @@ async function carregarInformacoes() {
     let informacoes;
 
     try {
-      informacoes = JSON.parse(base64ParaTextoInfo(dados.content));
+      informacoes = JSON.parse(base64ParaTexto(dados.content));
     } catch {
       throw new Error(
         "O arquivo informacoes.json está com conteúdo inválido. Corrija o JSON no repositório."
@@ -360,29 +228,14 @@ async function salvarInformacoes(evento) {
   try {
     status("Verificando arquivo e conexão com o GitHub...", "aviso");
 
-    const existente = await consultarInformacoes();
+    const existente = await consultarCaminho(CONFIG.arquivoInformacoes);
 
-    const corpo = {
-      message: "Atualizando informações do estabelecimento",
-      content: textoParaBase64Info(
-        JSON.stringify(informacoes, null, 2)
-      ),
-      branch: CONFIG_INFO.branch
-    };
-
-    if (existente?.sha) {
-      corpo.sha = existente.sha;
-    }
-
-    const caminho = codificarCaminhoInfo(CONFIG_INFO.arquivo);
-
-    await requisicaoInfo(`${API_INFO}/${caminho}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(corpo)
-    });
+    await salvarCaminho(
+      CONFIG.arquivoInformacoes,
+      textoParaBase64(JSON.stringify(informacoes, null, 2)),
+      "Atualizando informações do estabelecimento",
+      existente?.sha || null
+    );
 
     status(
       "Informações salvas e publicadas no GitHub com sucesso!",
