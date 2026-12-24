@@ -710,7 +710,7 @@ textarea:focus {
 }
 
 /* =========================================
-   NOTIFICAÇÕES DO CARDÁPIO
+   NOTIFICAÇÕES E MANUTENÇÃO
 ========================================= */
 
 .painel-notificacao {
@@ -767,6 +767,7 @@ textarea:focus {
   width: 19px;
   height: 19px;
   accent-color: #e9a52b;
+  flex-shrink: 0;
 }
 
 .notificacao-ativacao label {
@@ -841,7 +842,8 @@ textarea:focus {
   line-height: 1.6;
 }
 
-#statusNotificacao {
+#statusNotificacao,
+#statusManutencao {
   margin-top: 14px;
 }
 

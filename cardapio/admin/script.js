@@ -1,3 +1,4 @@
+
 "use strict";
 
 /* =========================================
@@ -80,9 +81,6 @@ let imagensSelecionadas = [];
 
 let arquivosRemotos = new Map();
 
-let jsonOriginal = "";
-let shaJSON = null;
-
 let publicando = false;
 let carregando = false;
 let arrasteEmAndamento = false;
@@ -109,10 +107,6 @@ function codificarCaminho(caminho) {
 
 function urlConteudo(caminho) {
   return `${API}/${codificarCaminho(caminho)}?ref=${encodeURIComponent(CONFIG.branch)}`;
-}
-
-function urlArquivo(nome) {
-  return urlConteudo(`${CONFIG.pasta}/${nome}`);
 }
 
 /* =========================================
@@ -193,14 +187,18 @@ function temAlteracoes() {
 }
 
 function contarAlteracoes() {
-  const numero = nome => nome.replace(/\.[^.]+$/, "");
-  const atuais = new Set(paginas.map(p => numero(p.arquivo)));
+  const base = nome => nome.replace(/\.[^.]+$/, "");
+  const basesAtuais = new Set(paginas.map(p => base(p.arquivo)));
 
   const removidas = paginasOriginais.filter(
-    p => !atuais.has(numero(p.arquivo))
+    p => !basesAtuais.has(base(p.arquivo))
   ).length;
 
-  return arquivosAlterados.size + removidas;
+  const total = arquivosAlterados.size + removidas;
+
+  if (total > 0) return total;
+
+  return temAlteracoes() ? 1 : 0;
 }
 
 function atualizarResumo() {
@@ -291,13 +289,13 @@ function base64ParaTexto(base64) {
 
 function textoParaBase64(texto) {
   const bytes = new TextEncoder().encode(texto);
-  let binario = "";
+  const partes = [];
 
-  bytes.forEach(byte => {
-    binario += String.fromCharCode(byte);
-  });
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    partes.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
+  }
 
-  return btoa(binario);
+  return btoa(partes.join(""));
 }
 
 /* =========================================
@@ -310,8 +308,6 @@ async function carregarDados() {
   if (!dados) {
     paginas = [];
     paginasOriginais = [];
-    jsonOriginal = "";
-    shaJSON = null;
     return;
   }
 
@@ -341,9 +337,6 @@ async function carregarDados() {
   });
 
   paginasOriginais = paginas.map(p => ({ ...p }));
-
-  jsonOriginal = JSON.stringify(paginasOriginais, null, 2);
-  shaJSON = dados.sha;
 }
 
 /* =========================================
@@ -729,6 +722,17 @@ async function otimizarPublicadas() {
 
   bloquearInterface(false);
   renderizarPaginas();
+
+  if (antes === 0) {
+    mostrarStatus(
+      el.statusPublicacao,
+      falhas
+        ? `Não foi possível otimizar ${falhas} imagem(ns).`
+        : "As imagens publicadas já estão otimizadas.",
+      falhas ? "erro" : "sucesso"
+    );
+    return;
+  }
 
   mostrarStatus(
     el.statusPublicacao,
@@ -1156,7 +1160,6 @@ async function publicarCardapio() {
     atualizarProgresso(100, "Publicação concluída!");
 
     paginasOriginais = paginas.map(p => ({ ...p }));
-    jsonOriginal = novoJSON;
 
     arquivosAlterados.clear();
     imagensSelecionadas = [];
@@ -1888,9 +1891,6 @@ el.sair.addEventListener("click", () => {
   arquivosAlterados.clear();
   imagensSelecionadas = [];
   arquivosRemotos.clear();
-
-  jsonOriginal = "";
-  shaJSON = null;
 
   notificacaoOriginal = null;
 
