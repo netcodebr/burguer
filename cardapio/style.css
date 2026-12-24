@@ -268,6 +268,11 @@ body.com-botao-pedir .rodape {
   box-shadow: var(--sombra-card);
 }
 
+#cardapio .card-cardapio a {
+  display: block;
+  cursor: zoom-in;
+}
+
 #cardapio .card-cardapio img {
   display: block;
   width: 100%;
@@ -295,6 +300,82 @@ body.com-botao-pedir .rodape {
   font-size: 13px;
   text-align: center;
   background: rgba(242, 139, 130, 0.06);
+}
+
+/* LIGHTBOX */
+
+.lightbox-overlay[hidden] {
+  display: none !important;
+}
+
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: aparecerFundo 0.2s ease;
+}
+
+.lightbox-conteudo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(92vw, 900px);
+  max-height: 92vh;
+  animation: aparecerModal 0.25s ease;
+}
+
+.lightbox-conteudo img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92vh - 54px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--borda);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+}
+
+.lightbox-fechar {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: #161618;
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.lightbox-fechar:hover {
+  color: var(--destaque);
+  border-color: var(--borda-destaque);
+}
+
+.lightbox-legenda {
+  margin: 12px 0 0;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+body.lightbox-aberta,
+body.notificacao-aberta {
+  overflow: hidden;
 }
 
 /* INFORMAÇÕES DA LOJA */
@@ -506,10 +587,6 @@ body.com-botao-pedir .rodape {
   transform: translateY(-2px);
 }
 
-body.notificacao-aberta {
-  overflow: hidden;
-}
-
 @keyframes aparecerFundo {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -565,6 +642,11 @@ body.notificacao-aberta {
     grid-template-columns: 1fr;
     padding: 0 12px;
     gap: 16px;
+  }
+
+  .lightbox-fechar {
+    top: -10px;
+    right: -6px;
   }
 
   .informacoes-loja {

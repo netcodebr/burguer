@@ -18,6 +18,33 @@ function mostrarMensagem(texto) {
 }
 
 /* ==============================
+   FUSO HORÁRIO (SÃO PAULO)
+============================== */
+
+function partesHorarioSaoPaulo(agora = new Date()) {
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(agora);
+
+  const mapa = Object.fromEntries(partes.map(p => [p.type, p.value]));
+  const dias = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+  return {
+    dia: dias[mapa.weekday],
+    hora: Number(mapa.hour),
+    minuto: Number(mapa.minute),
+    dataISO: `${mapa.year}-${mapa.month}-${mapa.day}`
+  };
+}
+
+/* ==============================
    MODO DE MANUTENÇÃO
 ============================== */
 
@@ -42,6 +69,55 @@ async function verificarManutencao() {
     // Se não conseguir consultar, mantém o cardápio disponível.
     return false;
   }
+}
+
+/* ==============================
+   LIGHTBOX (AMPLIAR PÁGINA)
+============================== */
+
+function fecharLightbox() {
+  const modal = document.getElementById("modalLightbox");
+  const imagem = document.getElementById("lightboxImagem");
+
+  if (!modal || modal.hidden) return;
+
+  modal.hidden = true;
+  modal.setAttribute("aria-hidden", "true");
+
+  if (imagem) {
+    imagem.src = "";
+    imagem.alt = "";
+  }
+
+  document.body.classList.remove("lightbox-aberta");
+}
+
+function abrirLightbox(src, alt, legendaTexto = "") {
+  const modal = document.getElementById("modalLightbox");
+  const imagem = document.getElementById("lightboxImagem");
+  const legenda = document.getElementById("lightboxLegenda");
+  const fechar = document.getElementById("fecharLightbox");
+
+  if (!modal || !imagem || !legenda || !fechar) {
+    window.open(src, "_blank", "noopener");
+    return;
+  }
+
+  imagem.src = src;
+  imagem.alt = alt;
+  legenda.textContent = legendaTexto || alt;
+
+  modal.hidden = false;
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("lightbox-aberta");
+
+  fechar.onclick = fecharLightbox;
+  modal.onclick = evento => {
+    if (evento.target === modal) {
+      fecharLightbox();
+    }
+  };
+  fechar.focus();
 }
 
 /* ==============================
@@ -73,12 +149,16 @@ function criarCard(pagina, indice) {
     imagem.src += `?v=${encodeURIComponent(pagina.versao)}`;
   }
 
-  // Toque na página para ampliar
+  // Toque na página para ampliar no modal (mantém href para acessibilidade)
   const ampliar = document.createElement("a");
   ampliar.href = imagem.src;
   ampliar.target = "_blank";
   ampliar.rel = "noopener";
   ampliar.setAttribute("aria-label", `Ampliar ${imagem.alt}`);
+  ampliar.addEventListener("click", evento => {
+    evento.preventDefault();
+    abrirLightbox(imagem.src, imagem.alt, pagina.nome || "");
+  });
   ampliar.appendChild(imagem);
   card.appendChild(ampliar);
 
@@ -183,10 +263,9 @@ function lojaAberta(dias, horario, agora = new Date()) {
     ativos = Array.from({ length: total }, (_, i) => (inicio + i) % 7);
   }
 
-  // Usa sempre o horário de São Paulo
-  const local = new Date(agora.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
-  const dia = local.getDay();
-  const minuto = local.getHours() * 60 + local.getMinutes();
+  const sp = partesHorarioSaoPaulo(agora);
+  const dia = sp.dia;
+  const minuto = sp.hora * 60 + sp.minuto;
   const abre = Number(horas[1]) * 60 + Number(horas[2] || 0);
   const fecha = Number(horas[3]) * 60 + Number(horas[4] || 0);
 
@@ -360,24 +439,12 @@ async function carregarInformacoesLoja() {
    NOTIFICAÇÕES
 ============================== */
 
-function dataLocalISO() {
-  const agora = new Date();
-
-  const ano = agora.getFullYear();
-  const mes = String(agora.getMonth() + 1).padStart(2, "0");
-  const dia = String(agora.getDate()).padStart(2, "0");
-
-  return `${ano}-${mes}-${dia}`;
-}
-
 function criarIdentificadorNotificacao(dados) {
-  const conteudo = JSON.stringify({
+  return JSON.stringify({
     titulo: String(dados.titulo || "").trim(),
     mensagem: String(dados.mensagem || "").trim(),
     validade: String(dados.validade || "").trim()
   });
-
-  return conteudo;
 }
 
 function notificacaoJaExibida(identificador) {
@@ -402,44 +469,26 @@ function registrarNotificacaoExibida(identificador) {
 function fecharNotificacao() {
   const modal = document.getElementById("modalNotificacao");
 
-  if (!modal) return;
+  if (!modal || modal.hidden) return;
 
   modal.hidden = true;
   modal.setAttribute("aria-hidden", "true");
 
   document.body.classList.remove("notificacao-aberta");
-
-  document.removeEventListener("keydown", tratarTeclaEscape);
-}
-
-function tratarTeclaEscape(evento) {
-  if (evento.key === "Escape") {
-    fecharNotificacao();
-  }
 }
 
 async function carregarNotificacao() {
-  const modal = document.getElementById("modalNotificacao");
-  const titulo = document.getElementById("notificacaoTituloPublico");
-  const mensagem = document.getElementById("notificacaoMensagemPublica");
-  const fechar = document.getElementById("fecharNotificacao");
-  const confirmar = document.getElementById("confirmarNotificacao");
-
-  if (!modal || !titulo || !mensagem || !fechar || !confirmar) {
-    return;
-  }
-
   try {
     const resposta = await fetch(URL_NOTIFICACAO, {
       cache: "no-store"
     });
 
-    if (!resposta.ok) return;
+    if (!resposta.ok) return null;
 
     const dados = await resposta.json();
 
     if (!dados || dados.ativo !== true) {
-      return;
+      return null;
     }
 
     const textoTitulo = String(dados.titulo || "").trim();
@@ -447,21 +496,22 @@ async function carregarNotificacao() {
     const validade = String(dados.validade || "").trim();
 
     if (!textoTitulo || !textoMensagem) {
-      return;
+      return null;
     }
 
     if (validade) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(validade)) {
-        return;
+        return null;
       }
 
       const dataValidade = new Date(`${validade}T00:00:00`);
+      const hojeSaoPaulo = partesHorarioSaoPaulo().dataISO;
 
       if (
         Number.isNaN(dataValidade.getTime()) ||
-        dataLocalISO() > validade
+        hojeSaoPaulo > validade
       ) {
-        return;
+        return null;
       }
     }
 
@@ -472,57 +522,92 @@ async function carregarNotificacao() {
     });
 
     if (notificacaoJaExibida(identificador)) {
-      return;
+      return null;
     }
 
-    titulo.textContent = textoTitulo;
-    mensagem.textContent = textoMensagem;
-
-    registrarNotificacaoExibida(identificador);
-
-    modal.hidden = false;
-    modal.setAttribute("aria-hidden", "false");
-
-    document.body.classList.add("notificacao-aberta");
-
-    fechar.onclick = fecharNotificacao;
-
-    confirmar.onclick = () => {
-      fecharNotificacao();
-
-      document.getElementById("titulo-cardapio")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+    return {
+      identificador,
+      titulo: textoTitulo,
+      mensagem: textoMensagem
     };
-
-    modal.onclick = evento => {
-      if (evento.target === modal) {
-        fecharNotificacao();
-      }
-    };
-
-    document.removeEventListener("keydown", tratarTeclaEscape);
-    document.addEventListener("keydown", tratarTeclaEscape);
 
   } catch (erro) {
     console.warn("Não foi possível carregar a notificação:", erro);
+    return null;
   }
 }
+
+function exibirNotificacao(notificacao) {
+  const modal = document.getElementById("modalNotificacao");
+  const titulo = document.getElementById("notificacaoTituloPublico");
+  const mensagem = document.getElementById("notificacaoMensagemPublica");
+  const fechar = document.getElementById("fecharNotificacao");
+  const confirmar = document.getElementById("confirmarNotificacao");
+
+  if (!modal || !titulo || !mensagem || !fechar || !confirmar) {
+    return;
+  }
+
+  titulo.textContent = notificacao.titulo;
+  mensagem.textContent = notificacao.mensagem;
+
+  registrarNotificacaoExibida(notificacao.identificador);
+
+  modal.hidden = false;
+  modal.setAttribute("aria-hidden", "false");
+
+  document.body.classList.add("notificacao-aberta");
+
+  fechar.onclick = fecharNotificacao;
+
+  confirmar.onclick = () => {
+    fecharNotificacao();
+
+    document.getElementById("titulo-cardapio")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  };
+
+  modal.onclick = evento => {
+    if (evento.target === modal) {
+      fecharNotificacao();
+    }
+  };
+}
+
+/* ==============================
+   TECLA ESCAPE (MODAIS)
+============================== */
+
+document.addEventListener("keydown", evento => {
+  if (evento.key !== "Escape") return;
+
+  fecharLightbox();
+  fecharNotificacao();
+});
 
 /* ==============================
    INICIALIZAÇÃO
 ============================== */
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const manutencaoAtiva = await verificarManutencao();
+  const promessaManutencao = verificarManutencao();
+  const promessaCardapio = carregarCardapio();
+  const promessaInformacoes = carregarInformacoesLoja();
+  const promessaNotificacao = carregarNotificacao();
+
+  const manutencaoAtiva = await promessaManutencao;
 
   if (manutencaoAtiva) {
     window.location.replace("./manutencao.html");
     return;
   }
 
-  carregarCardapio();
-  carregarNotificacao();
-  carregarInformacoesLoja();
+  await Promise.all([promessaCardapio, promessaInformacoes]);
+
+  const notificacao = await promessaNotificacao;
+  if (notificacao) {
+    exibirNotificacao(notificacao);
+  }
 });
