@@ -223,6 +223,38 @@
         animation: none;
       }
     }
+    .informacoes-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.informacoes-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #f5f5f7;
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 0.2s, transform 0.2s;
+}
+
+.informacoes-links a:hover {
+  color: #e9a52b;
+  transform: translateX(3px);
+}
+
+.icone-contato {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+#enderecoLoja {
+  overflow-wrap: anywhere;
+}
   </style>
 </head>
 
@@ -266,26 +298,33 @@
   </main>
 
   <section id="informacoesLoja" class="informacoes-loja" hidden>
-    <div class="informacoes-grupo" id="grupoFuncionamento">
-      <h2>Horário de funcionamento</h2>
-      <p id="diasFuncionamento"></p>
-      <p id="horarioFuncionamento"></p>
-    </div>
+  <div class="informacoes-grupo" id="grupoFuncionamento">
+    <h2>Horário de funcionamento</h2>
+    <p id="diasFuncionamento"></p>
+    <p id="horarioFuncionamento"></p>
+  </div>
 
-    <div class="informacoes-grupo" id="grupoContato">
-      <h2>Entre em contato</h2>
-      <div class="informacoes-links">
-        <a id="linkInstagram" href="#" target="_blank" rel="noopener noreferrer" hidden>
-          Instagram
-        </a>
+  <div class="informacoes-grupo" id="grupoContato">
+    <h2>Entre em contato</h2>
 
-        <a id="linkWhatsApp" href="#" target="_blank" rel="noopener noreferrer" hidden>
-          WhatsApp
-        </a>
-      </div>
-      <p id="enderecoLoja" hidden></p>
+    <div class="informacoes-links">
+      <a id="linkInstagram" href="#" target="_blank" rel="noopener noreferrer" hidden>
+        <img src="./icons/instagram.png" alt="" class="icone-contato">
+        <span>Instagram</span>
+      </a>
+
+      <a id="linkWhatsApp" href="#" target="_blank" rel="noopener noreferrer" hidden>
+        <img src="./icons/whatsapp.png" alt="" class="icone-contato">
+        <span>WhatsApp</span>
+      </a>
+
+      <a id="linkMapa" href="#" target="_blank" rel="noopener noreferrer" hidden>
+        <img src="./icons/local.png" alt="" class="icone-contato">
+        <span id="enderecoLoja"></span>
+      </a>
     </div>
-  </section>
+  </div>
+</section>
 
   <footer class="rodape">
     <img class="logo-rodape" src="./icons/logo.svg" alt="Chaves Burguer">

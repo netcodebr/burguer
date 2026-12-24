@@ -192,10 +192,12 @@ async function carregarInformacoesLoja() {
 
     const diasElemento = document.getElementById("diasFuncionamento");
     const horarioElemento = document.getElementById("horarioFuncionamento");
-    const enderecoElemento = document.getElementById("enderecoLoja");
 
     const linkInstagram = document.getElementById("linkInstagram");
     const linkWhatsApp = document.getElementById("linkWhatsApp");
+    const linkMapa = document.getElementById("linkMapa");
+
+    const enderecoElemento = document.getElementById("enderecoLoja");
 
     diasElemento.textContent = dias;
     horarioElemento.textContent = horario;
@@ -217,8 +219,17 @@ async function carregarInformacoesLoja() {
       linkWhatsApp.hidden = true;
     }
 
-    enderecoElemento.textContent = endereco;
-    enderecoElemento.hidden = !endereco;
+    if (endereco) {
+      enderecoElemento.textContent = endereco;
+
+      linkMapa.href =
+        "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(endereco);
+
+      linkMapa.hidden = false;
+    } else {
+      linkMapa.hidden = true;
+    }
 
     const temFuncionamento = Boolean(dias || horario);
     const temContato = Boolean(instagram || whatsapp || endereco);
