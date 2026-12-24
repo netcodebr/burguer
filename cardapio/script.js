@@ -1,10 +1,10 @@
-
 "use strict";
 
 const URL_CARDAPIO = "./cardapio.json";
 const PASTA_IMAGENS = "./img/";
 const URL_NOTIFICACAO = "./notificacao.json?v=3";
 const URL_INFORMACOES = "./informacoes.json?v=1";
+const URL_MANUTENCAO = "./manutencao.json?v=1";
 
 const CHAVE_NOTIFICACAO = "chaves_burguer_notificacao_exibida";
 
@@ -13,6 +13,33 @@ function mostrarMensagem(texto) {
 
   if (elemento) {
     elemento.textContent = texto;
+  }
+}
+
+/* ==============================
+   MODO DE MANUTENÇÃO
+============================== */
+
+async function verificarManutencao() {
+  try {
+    const resposta = await fetch(URL_MANUTENCAO, {
+      cache: "no-store"
+    });
+
+    if (!resposta.ok) return false;
+
+    const dados = await resposta.json();
+
+    return dados?.ativo === true;
+
+  } catch (erro) {
+    console.warn(
+      "Não foi possível consultar o modo de manutenção:",
+      erro
+    );
+
+    // Se não conseguir consultar, mantém o cardápio disponível.
+    return false;
   }
 }
 
@@ -403,7 +430,14 @@ async function carregarNotificacao() {
    INICIALIZAÇÃO
 ============================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  const manutencaoAtiva = await verificarManutencao();
+
+  if (manutencaoAtiva) {
+    window.location.replace("./manutencao.html");
+    return;
+  }
+
   carregarCardapio();
   carregarNotificacao();
   carregarInformacoesLoja();
