@@ -1,0 +1,61 @@
+.painel-temas .lista-temas {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.painel-temas .tema-opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease;
+}
+
+.painel-temas .tema-opcao:hover {
+  border-color: rgba(233, 165, 43, .45);
+}
+
+.painel-temas .tema-opcao:has(input:checked) {
+  border-color: #e9a52b;
+  background: rgba(233, 165, 43, .08);
+}
+
+.painel-temas .tema-opcao input {
+  accent-color: #e9a52b;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.painel-temas .tema-opcao span {
+  display: grid;
+  gap: 2px;
+}
+
+.painel-temas .tema-opcao strong {
+  font-size: 14px;
+}
+
+.painel-temas .tema-opcao small {
+  color: #999;
+  font-size: 11px;
+}
+
+.painel-temas .tema-opcao input:disabled {
+  cursor: wait;
+}
+
+.painel-temas .tema-opcao:has(input:disabled) {
+  opacity: .6;
+  cursor: wait;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .painel-temas .tema-opcao {
+    transition: none;
+  }
+}

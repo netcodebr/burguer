@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://raw.githubusercontent.com https://netcodebr.github.io; connect-src 'self' https://api.github.com;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+
+  <title>Administração | Chaves Burguer</title>
+
+  <link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css?v=3">
+  <link rel="stylesheet" href="./temas-admin.css?v=1">
+</head>
+
+<body>
+
+  <header class="topo">
+    <div class="topo-conteudo">
+      <a href="../" class="voltar">← Ver site</a>
+
+      <div class="marca">
+        <div class="marca-icone">
+          <img src="../icons/icon-512.png" alt="Chaves Burguer">
+        </div>
+        <div>
+          <h1>Chaves <span>Burguer</span></h1>
+          <p>Painel de gerenciamento do cardápio</p>
+        </div>
+      </div>
+
+      <div class="topo-etiqueta">
+        <span class="ponto-status"></span>
+        ÁREA ADMINISTRATIVA
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- CONEXÃO -->
+    <section class="painel">
+      <div class="titulo-painel">
+        <div class="icone-painel">⌘</div>
+        <div>
+          <h2>Conexão com GitHub</h2>
+          <p>Conecte seu repositório para gerenciar o cardápio.</p>
+        </div>
+      </div>
+
+      <form id="formToken" autocomplete="off">
+
+        <label for="usuarioGitHub">Usuário GitHub</label>
+        <input
+          id="usuarioGitHub"
+          type="text"
+          value="netcodebr"
+          autocomplete="username"
+          required
+        >
+
+        <label for="token">Token de acesso</label>
+
+        <div class="campo-senha">
+          <input
+            id="token"
+            type="password"
+            placeholder="Cole seu token do GitHub"
+            autocomplete="current-password"
+            required
+          >
+
+          <button type="button" id="mostrarToken" class="botao-mostrar">
+            Mostrar
+          </button>
+        </div>
+
+        <div class="acoes-conexao">
+          <button type="submit" class="botao principal">
+            Conectar ao GitHub
+          </button>
+
+          <button type="button" id="sair" class="botao secundario">
+            Desconectar
+          </button>
+        </div>
+      </form>
+
+      <p id="statusConexao" class="status" aria-live="polite">
+        Não conectado.
+      </p>
+
+      <p class="nota-seguranca">
+        Seu token é mantido apenas nesta sessão do navegador.
+        Utilize um token com acesso restrito ao repositório e permissão
+        Contents: Read and write.
+      </p>
+    </section>
+
+    <!-- INFORMAÇÕES DO ESTABELECIMENTO -->
+    <section class="painel">
+      <div class="titulo-painel">
+        <div class="icone-painel">⚙</div>
+        <div>
+          <h2>Informações do estabelecimento</h2>
+          <p>Edite Instagram, WhatsApp e horário de funcionamento.</p>
+        </div>
+      </div>
+
+      <a
+        href="./informacoes.html"
+        class="botao principal botao-largura-total"
+      >
+        Editar informações do estabelecimento →
+      </a>
+    </section>
+
+    <!-- TEMA SAZONAL -->
+    <section class="painel painel-temas" aria-labelledby="tituloTemas">
+      <div class="titulo-painel">
+        <div class="icone-painel">🎄</div>
+        <div>
+          <h2 id="tituloTemas">Tema sazonal</h2>
+          <p>Mude as cores do site para datas especiais.</p>
+        </div>
+      </div>
+
+      <div id="listaTemas" class="lista-temas" role="radiogroup" aria-label="Escolha o tema"></div>
+
+      <div class="notificacao-acoes">
+        <button type="button" id="salvarTema" class="botao principal" disabled>
+          Salvar tema
+        </button>
+
+        <button type="button" id="recarregarTemas" class="botao secundario">
+          Recarregar
+        </button>
+      </div>
+
+      <p id="statusTemas" class="status" aria-live="polite"></p>
+
+      <p class="notificacao-ajuda">
+        Escolha "Desativado" para voltar às cores padrão. A mudança aparece
+        no site depois de publicada.
+      </p>
+    </section>
+
+    <!-- MODO DE MANUTENÇÃO -->
+    <section class="painel painel-manutencao">
+      <div class="titulo-painel">
+        <div class="icone-painel">🔧</div>
+        <div>
+          <h2>Modo de manutenção</h2>
+          <p>Pause temporariamente o acesso ao cardápio público.</p>
+        </div>
+      </div>
+
+      <div class="notificacao-ativacao">
+        <input type="checkbox" id="manutencaoAtiva">
+
+        <label for="manutencaoAtiva">
+          Ativar página de manutenção no site
+        </label>
+      </div>
+
+      <p class="notificacao-ajuda">
+        Quando ativado, os visitantes verão a página de manutenção no lugar
+        do cardápio. O painel administrativo continuará funcionando normalmente.
+      </p>
+
+      <div class="notificacao-acoes">
+        <button
+          type="button"
+          id="salvarManutencao"
+          class="botao principal"
+        >
+          Salvar modo de manutenção
+        </button>
+      </div>
+
+      <p id="statusManutencao" class="status" aria-live="polite">
+        Conecte-se ao GitHub para consultar o modo de manutenção.
+      </p>
+    </section>
+
+    <!-- GERENCIAMENTO DO CARDÁPIO -->
+    <section class="painel painel-gerenciamento">
+
+      <div class="titulo-painel">
+        <div class="icone-painel">▤</div>
+        <div>
+          <h2>Gerenciar cardápio</h2>
+          <p>Adicione, substitua, remova e organize suas páginas.</p>
+        </div>
+      </div>
+
+      <div class="resumo">
+        <div class="resumo-item">
+          <span class="resumo-numero" id="totalPaginas">0</span>
+          <span class="resumo-label">Páginas</span>
+        </div>
+
+        <div class="resumo-item">
+          <span class="resumo-numero" id="totalAlteracoes">0</span>
+          <span class="resumo-label">Alterações pendentes</span>
+        </div>
+      </div>
+
+      <div class="barra-secao">
+        <div>
+          <h3>Suas páginas</h3>
+          <p>Arraste para alterar a ordem.</p>
+        </div>
+
+        <button
+          type="button"
+          id="atualizarLista"
+          class="botao secundario botao-pequeno"
+        >
+          ↻ Atualizar
+        </button>
+      </div>
+
+      <div id="arquivosPublicados" class="grade-paginas">
+        <div class="estado-vazio">
+          <span class="estado-icone">▧</span>
+          <strong>Conecte-se ao GitHub</strong>
+          <p>Suas páginas aparecerão aqui.</p>
+        </div>
+      </div>
+
+      <button type="button" id="otimizar" class="botao secundario botao-otimizar">
+        Otimizar imagens publicadas
+      </button>
+
+      <div class="adicionar-area">
+        <input
+          type="file"
+          id="imagens"
+          accept="image/png,image/jpeg,image/webp"
+          multiple
+        >
+
+        <label for="imagens" class="seletor">
+          <span class="seletor-icone">＋</span>
+          <strong>Adicionar novas páginas</strong>
+          <small>Selecione uma ou várias imagens PNG, JPG ou WebP</small>
+        </label>
+
+        <div id="listaSelecionadas" class="lista-selecionadas"></div>
+      </div>
+
+      <div class="acoes-publicacao">
+        <button
+          id="publicar"
+          class="botao principal botao-publicar"
+          type="button"
+          disabled
+        >
+          Salvar alterações e publicar
+        </button>
+
+        <button
+          id="descartar"
+          class="botao secundario"
+          type="button"
+          disabled
+        >
+          Descartar alterações
+        </button>
+      </div>
+
+      <div id="areaProgresso" class="progresso-area" hidden>
+        <div class="progresso-cabecalho">
+          <strong>Publicando alterações</strong>
+          <span id="porcentagemProgresso">0%</span>
+        </div>
+
+        <div class="progresso-fundo">
+          <div id="barraProgresso" class="progresso-barra"></div>
+        </div>
+
+        <p id="textoProgresso">Preparando publicação...</p>
+      </div>
+
+      <p id="statusPublicacao" class="status" aria-live="polite"></p>
+
+      <div class="aviso-publicacao">
+        <span>ⓘ</span>
+        <p>
+          As alterações só aparecem no cardápio público depois de clicar
+          em <strong>Salvar alterações e publicar</strong>.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- NOTIFICAÇÕES -->
+    <section class="painel painel-notificacao">
+
+      <div class="titulo-painel">
+        <div class="icone-painel">🔔</div>
+        <div>
+          <h2>Notificações do cardápio</h2>
+          <p>Publique avisos e promoções para quem visitar seu site.</p>
+        </div>
+      </div>
+
+      <div class="notificacao-form">
+
+        <div class="notificacao-ativacao">
+          <input type="checkbox" id="notificacaoAtiva">
+
+          <label for="notificacaoAtiva">
+            Ativar e exibir esta notificação no cardápio
+          </label>
+        </div>
+
+        <div>
+          <label for="notificacaoTitulo">Título da notificação</label>
+
+          <input
+            type="text"
+            id="notificacaoTitulo"
+            maxlength="100"
+            placeholder="Ex.: Promoção especial!"
+          >
+        </div>
+
+        <div>
+          <label for="notificacaoMensagem">Mensagem</label>
+
+          <textarea
+            id="notificacaoMensagem"
+            maxlength="1000"
+            placeholder="Escreva aqui o aviso que seus clientes verão..."
+          ></textarea>
+        </div>
+
+        <div>
+          <label for="notificacaoValidade">
+            Data de validade (opcional)
+          </label>
+
+          <input type="date" id="notificacaoValidade">
+
+          <p class="notificacao-ajuda">
+            Se não escolher uma data, o aviso ficará ativo até você desativá-lo.
+          </p>
+        </div>
+
+        <div>
+          <label>Pré-visualização</label>
+
+          <div class="notificacao-preview">
+            <div class="notificacao-preview-marca">★</div>
+
+            <small>AVISO DO CHAVES BURGUER</small>
+
+            <h3 id="previewNotificacaoTitulo">
+              Título da notificação
+            </h3>
+
+            <p id="previewNotificacaoMensagem">
+              Sua mensagem aparecerá aqui.
+            </p>
+
+            <div class="notificacao-preview-botao">
+              VER CARDÁPIO
+            </div>
+          </div>
+        </div>
+
+        <div class="notificacao-acoes">
+          <button
+            type="button"
+            id="salvarNotificacao"
+            class="botao principal"
+          >
+            Salvar notificação
+          </button>
+
+          <button
+            type="button"
+            id="removerNotificacao"
+            class="botao secundario"
+          >
+            Remover notificação
+          </button>
+        </div>
+
+        <p id="statusNotificacao" class="status" aria-live="polite">
+          Conecte-se ao GitHub para carregar as notificações.
+        </p>
+
+        <p class="notificacao-ajuda">
+          A notificação será publicada no site e aparecerá uma vez para cada visitante
+          (de novo somente se o aviso mudar). Não é uma notificação push do navegador.
+        </p>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <strong>CHAVES BURGUER</strong>
+    <span>Painel administrativo</span>
+  </footer>
+
+  <script src="./github.js?v=1" defer></script>
+  <script src="./script.js?v=6" defer></script>
+  <script src="./temas-admin.js?v=1" defer></script>
+
+</body>
+</html>
