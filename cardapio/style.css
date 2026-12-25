@@ -13,6 +13,8 @@
   --borda-destaque: rgba(233, 165, 43, 0.45);
   --sombra-card: 0 14px 34px rgba(0, 0, 0, 0.45);
   --raio: 16px;
+  --dourado: var(--destaque);
+  --fundo-card: var(--superficie);
 }
 
 * {
@@ -738,5 +740,347 @@ button:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+.lista-temas {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.tema-opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tema-opcao span {
+  display: grid;
+}
+
+.tema-opcao small {
+  color: #999;
+  font-size: 11px;
+}
+/* ===================================================================
+   PÁGINAS INTERNAS (sobre, contato, privacidade)
+   Ativadas pela classe "pagina-interna" no <body>.
+   =================================================================== */
+
+body.pagina-interna {
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.7;
+}
+
+.pagina-interna a {
+  color: inherit;
+}
+
+/* CABEÇALHO */
+
+.pagina-interna .topo {
+  position: relative;
+  min-height: 88px;
+  padding: 0;
+  display: block;
+  background: #151515;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--borda);
+}
+
+.pagina-interna .topo-conteudo {
+  width: min(1100px, calc(100% - 40px));
+  min-height: 88px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.pagina-interna .marca {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-decoration: none;
+}
+
+.pagina-interna .marca img {
+  display: block;
+  width: 220px;
+  height: auto;
+  max-height: 75px;
+  object-fit: contain;
+  transform: none;
+}
+
+.pagina-interna .marca-texto strong {
+  display: block;
+  color: #fff;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.pagina-interna .marca-texto span {
+  color: var(--dourado);
+}
+
+.pagina-interna .marca-texto small {
+  display: block;
+  margin-top: 3px;
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+/* NAVEGAÇÃO */
+
+.pagina-interna .navegacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+.pagina-interna .navegacao a {
+  color: #d5d5d5;
+  font-size: 13px;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+
+.pagina-interna .navegacao a:hover,
+.pagina-interna .navegacao a[aria-current="page"] {
+  color: var(--dourado);
+}
+
+/* CONTEÚDO */
+
+.pagina-interna .conteudo {
+  width: min(850px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 65px 0 80px;
+}
+
+.pagina-interna .etiqueta {
+  display: inline-block;
+  margin-bottom: 13px;
+  color: var(--dourado);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.pagina-interna h1 {
+  margin-bottom: 18px;
+  color: #fff;
+  font-size: clamp(32px, 6vw, 48px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -1.5px;
+}
+
+.pagina-interna h1 span {
+  color: var(--dourado);
+}
+
+.pagina-interna .introducao {
+  max-width: 700px;
+  margin-bottom: 35px;
+  color: var(--texto-suave);
+  font-size: 17px;
+}
+
+/* SEÇÕES */
+
+.pagina-interna .secao {
+  margin-top: 30px;
+  padding: 25px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--fundo-card);
+}
+
+.pagina-interna .secao h2 {
+  margin-bottom: 12px;
+  color: var(--dourado);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.pagina-interna .secao p {
+  margin: 0;
+  color: #d0d0d0;
+  font-size: 14px;
+}
+
+.pagina-interna .secao p + p {
+  margin-top: 12px;
+}
+
+.pagina-interna .secao ul {
+  margin: 12px 0 0 20px;
+  color: #d0d0d0;
+  font-size: 14px;
+}
+
+.pagina-interna .secao li + li {
+  margin-top: 8px;
+}
+
+.pagina-interna .link-destaque {
+  color: var(--dourado);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* BOTÕES */
+
+.pagina-interna .acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.pagina-interna .botao {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 19px;
+  border: 1px solid var(--dourado);
+  border-radius: 9px;
+  background: var(--dourado);
+  color: #17120a;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform .2s ease, background .2s ease;
+}
+
+.pagina-interna .botao:hover {
+  transform: translateY(-2px);
+  background: var(--destaque-hover);
+}
+
+.pagina-interna .botao.secundario {
+  background: transparent;
+  color: var(--dourado);
+}
+
+.pagina-interna .botao.secundario:hover {
+  background: var(--destaque-suave);
+}
+
+/* RODAPÉ */
+
+.pagina-interna .rodape {
+  padding: 28px 20px;
+  border-top: 1px solid var(--borda);
+  background: #151515;
+  text-align: center;
+}
+
+.pagina-interna .rodape strong {
+  display: block;
+  color: var(--dourado);
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+
+.pagina-interna .rodape p {
+  margin-top: 7px;
+  color: #888;
+  font-size: 11px;
+}
+
+.pagina-interna .rodape-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.pagina-interna .rodape-links a {
+  color: var(--dourado);
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.pagina-interna .rodape-links a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.pagina-interna .rodape-links a:focus-visible {
+  outline: 2px solid var(--dourado);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+/* RESPONSIVO (páginas internas) */
+
+@media (max-width: 650px) {
+  .pagina-interna .topo-conteudo {
+    width: min(100% - 30px, 520px);
+    padding: 15px 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pagina-interna .marca img {
+    width: 180px;
+    max-height: 65px;
+  }
+
+  .pagina-interna .navegacao {
+    justify-content: flex-start;
+    gap: 12px 17px;
+  }
+
+  .pagina-interna .conteudo {
+    width: calc(100% - 30px);
+    padding: 45px 0 60px;
+  }
+
+  .pagina-interna .secao {
+    padding: 20px;
+  }
+
+  .pagina-interna .introducao {
+    font-size: 15px;
+  }
+
+  .pagina-interna .acoes {
+    flex-direction: column;
+  }
+
+  .pagina-interna .botao {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .pagina-interna .rodape-links {
+    gap: 9px;
+  }
+
+  .pagina-interna .rodape-links a {
+    font-size: 0.82rem;
   }
 }

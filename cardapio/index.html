@@ -36,7 +36,8 @@
   <link rel="manifest" href="./manifest.json">
 
   <!-- Estilos -->
-  <link rel="stylesheet" href="./style.css?v=8">
+   <link rel="stylesheet" href="./style.css?v=9">
+    <script src="./temas.js?v=1" defer></script>
 
   <style>
     html.verificando body {
@@ -307,6 +308,117 @@
   <script>
     document.getElementById("anoAtual").textContent =
       new Date().getFullYear();
+  </script>
+
+  <!-- STATUS ABERTO/FECHADO BASEADO NO HORÁRIO CADASTRADO -->
+  <script>
+    (function () {
+      var elemento = document.getElementById("textoStatus");
+      var caixa = document.querySelector(".status-loja");
+      if (!elemento || !caixa) return;
+
+      var DIAS = {
+        domingo: 0, dom: 0,
+        segunda: 1, seg: 1,
+        terca: 2, ter: 2,
+        quarta: 3, qua: 3,
+        quinta: 4, qui: 4,
+        sexta: 5, sex: 5,
+        sabado: 6, sab: 6
+      };
+
+      function semAcento(texto) {
+        return String(texto || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
+      }
+
+      function lerDias(texto) {
+        var t = semAcento(texto);
+        if (/todos os dias|diariamente|todo dia/.test(t)) return [0, 1, 2, 3, 4, 5, 6];
+
+        var regex = /\b(domingo|segunda|terca|quarta|quinta|sexta|sabado|dom|seg|ter|qua|qui|sex|sab)\b/g;
+        var achados = [];
+        var m;
+        while ((m = regex.exec(t)) !== null) {
+          achados.push({ dia: DIAS[m[1]], inicio: m.index, fim: m.index + m[1].length });
+        }
+        if (!achados.length) return [];
+
+        var dias = {};
+        achados.forEach(function (a, i) {
+          dias[a.dia] = true;
+          var prox = achados[i + 1];
+          if (prox && /^\s*(a|ate|-)\s*$/.test(t.slice(a.fim, prox.inicio))) {
+            var d = a.dia;
+            for (var k = 0; k < 7; k++) {
+              dias[d] = true;
+              if (d === prox.dia) break;
+              d = (d + 1) % 7;
+            }
+          }
+        });
+
+        return Object.keys(dias).map(Number);
+      }
+
+      function lerHorario(texto) {
+        var m = semAcento(texto).match(
+          /(\d{1,2})(?:[h:](\d{2})?)?\s*(?:as|a|-|ate)\s*(\d{1,2})(?:[h:](\d{2})?)?/
+        );
+        if (!m) return null;
+
+        var abre = Number(m[1]) * 60 + Number(m[2] || 0);
+        var fecha = Number(m[3]) * 60 + Number(m[4] || 0);
+
+        // Se fecha <= abre, o horário atravessa a meia-noite (ex.: 06h às 05h).
+        return { abre: abre, fecha: fecha, atravessa: fecha <= abre };
+      }
+
+      function estaAberto(dias, horario, agora) {
+        var minutos = agora.getHours() * 60 + agora.getMinutes();
+        var hoje = agora.getDay();
+        var ontem = (hoje + 6) % 7;
+
+        if (horario.atravessa) {
+          return (dias.indexOf(hoje) !== -1 && minutos >= horario.abre) ||
+                 (dias.indexOf(ontem) !== -1 && minutos < horario.fecha);
+        }
+
+        return dias.indexOf(hoje) !== -1 &&
+               minutos >= horario.abre &&
+               minutos < horario.fecha;
+      }
+
+      var dias = [];
+      var horario = null;
+
+      function atualizar() {
+        if (!dias.length || !horario) return;
+
+        var aberto = estaAberto(dias, horario, new Date());
+        elemento.textContent = aberto ? "Aberto agora" : "Fechado agora";
+        caixa.classList.toggle("fechada", !aberto);
+      }
+
+      fetch("./informacoes.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function (resposta) {
+          return resposta.ok ? resposta.json() : null;
+        })
+        .then(function (dados) {
+          if (!dados) return;
+
+          dias = lerDias(dados.dias);
+          horario = lerHorario(dados.horario);
+
+          atualizar();
+          setInterval(atualizar, 60000);
+        })
+        .catch(function () {
+          // Sem dados válidos, o texto padrão "Cardápio disponível" permanece.
+        });
+    })();
   </script>
 
 </body>
