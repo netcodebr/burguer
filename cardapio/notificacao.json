@@ -1,5 +1,5 @@
 {
-  "ativo": true,
+  "ativo": false,
   "titulo": "Título da notificação",
   "mensagem": "Mensagem",
   "validade": ""
