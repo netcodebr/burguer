@@ -1,6 +1,6 @@
 {
-  "ativo": false,
-  "titulo": "Título da notificação",
-  "mensagem": "Mensagem",
-  "validade": ""
+  "ativo": true,
+  "titulo": "Feliz Ano Novo! 🥂",
+  "mensagem": "O Chaves Burguer deseja a todos os clientes e amigos um Feliz Ano Novo! Que 2027 seja repleto de saúde, paz, felicidade e muitas conquistas. Agradecemos pela preferência e por fazerem parte da nossa história. Que venham muitos momentos especiais e, claro, muito sabor! ❤️🍔",
+  "validade": "2027-01-07"
 }
